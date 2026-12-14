@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import { useLocale } from "next-intl";
-import { CreditCard, Loader2, MessageCircle, PlayCircle, Store } from "lucide-react";
+import { CreditCard, Loader2, MessageCircle, PlayCircle, ShieldCheck, Store, Zap } from "lucide-react";
 import { toast } from "sonner";
 
 import { Link, useRouter } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
 import { useAuth } from "@/store";
 import { useMounted } from "@/hooks/use-mounted";
 import * as recorded from "@/lib/dal/recorded";
@@ -16,7 +17,7 @@ import { PhoneCodeSelect } from "@/components/shared/phone-code-select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { usePrices } from "../hooks/use-prices";
 import { coursePath, learnPath, money, tr, whatsappLink } from "../lib/text";
-import { PriceTag } from "./price-tag";
+import { GOLD_BUTTON } from "./course-sections";
 import { SignupForm, toInternational } from "./signup-form";
 
 /**
@@ -109,31 +110,50 @@ export function EnrollCard({ slug, title, enrolled: knownEnrolled }: { slug: str
     `مرحبًا، أريد الاشتراك في الدورة المسجلة "${title}".`,
   ));
 
+  const percentOff = quote && quote.amount < quote.price ? Math.round((1 - quote.amount / quote.price) * 100) : 0;
+
   return (
-    <div className="space-y-4 rounded-2xl border border-border/70 bg-card p-5 shadow-sm">
+    <div className="space-y-4 rounded-2xl border border-border/70 bg-card p-5 text-card-foreground shadow-lg">
       {coupon ? (
-        <div>
-          <p className="font-heading text-3xl font-bold tabular-nums">{money(coupon.total, coupon.currency, locale)}</p>
+        <div className="text-center">
+          <p className="font-heading text-4xl font-bold tabular-nums text-primary">{money(coupon.total, coupon.currency, locale)}</p>
           <p className="text-sm text-emerald-600">
             {tr(locale, `${coupon.code} applied: you save`, `تم تطبيق ${coupon.code}: وفّرت`)} {money(coupon.discount, coupon.currency, locale)}
           </p>
         </div>
-      ) : (
-        <PriceTag slug={slug} size="lg" />
-      )}
+      ) : quote ? (
+        <div>
+          {percentOff > 0 && (
+            <span className="inline-block rounded-md bg-red-600 px-2.5 py-1 text-xs font-bold text-white">
+              {tr(locale, `${percentOff}% OFF`, `خصم ${percentOff}%`)}
+            </span>
+          )}
+          <p className="mt-1 flex flex-wrap items-baseline justify-center gap-3">
+            {percentOff > 0 && (
+              <span className="text-xl font-semibold text-muted-foreground line-through tabular-nums">
+                {money(quote.price, quote.currency, locale)}
+              </span>
+            )}
+            <span className="font-heading text-4xl font-bold tabular-nums text-primary">{money(quote.amount, quote.currency, locale)}</span>
+          </p>
+          <p className="mt-1 text-center text-xs font-medium text-muted-foreground">
+            {tr(locale, "One-time payment • Lifetime access", "دفعة واحدة • وصول مدى الحياة")}
+          </p>
+        </div>
+      ) : null}
 
-      {prices === undefined && <div className="h-10 animate-pulse rounded-lg bg-muted" />}
+      {prices === undefined && <div className="h-24 animate-pulse rounded-lg bg-muted" />}
 
       {canPay && (
         <div className="space-y-2">
           {free ? (
-            <Button className="w-full" onClick={() => void pay()} disabled={!!busy}>
+            <Button className={cn(GOLD_BUTTON, "h-11 w-full")} onClick={() => void pay()} disabled={!!busy}>
               {busy && <Loader2 className="size-4 animate-spin" />}
               {tr(locale, "Enroll for free", "اشترك مجانًا")}
             </Button>
           ) : (
             <>
-              <Button className="w-full" onClick={() => void pay(methods.includes("card") ? "card" : methods[0])} disabled={!!busy}>
+              <Button className={cn(GOLD_BUTTON, "h-11 w-full text-base")} onClick={() => void pay(methods.includes("card") ? "card" : methods[0])} disabled={!!busy}>
                 {busy === "card" ? <Loader2 className="size-4 animate-spin" /> : <CreditCard className="size-4" />}
                 {tr(locale, "Enroll now", "اشترك الآن")}
               </Button>
@@ -173,11 +193,22 @@ export function EnrollCard({ slug, title, enrolled: knownEnrolled }: { slug: str
         </p>
       )}
 
-      <Button asChild variant={quote && !canPay ? "default" : "outline"} className="w-full">
+      <Button
+        asChild
+        variant={quote && !canPay ? "default" : "outline"}
+        className={cn("h-11 w-full rounded-full", quote && !canPay && GOLD_BUTTON)}
+      >
         <a href={ask} target="_blank" rel="noopener noreferrer">
           <MessageCircle className="size-4" /> {tr(locale, "Ask us on WhatsApp", "تواصل معنا على واتساب")}
         </a>
       </Button>
+
+      {canPay && (
+        <div className="grid grid-cols-2 divide-x divide-border/70 text-xs font-medium rtl:divide-x-reverse">
+          <p className="flex items-center justify-center gap-2"><ShieldCheck className="size-5 text-primary" /> {tr(locale, "Secure payment", "دفع آمن")}</p>
+          <p className="flex items-center justify-center gap-2"><Zap className="size-5 text-amber-500" /> {tr(locale, "Instant access", "وصول فوري")}</p>
+        </div>
+      )}
 
       {quote && (
         <div className="flex gap-2">

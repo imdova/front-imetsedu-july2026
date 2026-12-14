@@ -36,7 +36,11 @@ export function DetailsForm({ course }: { course?: recorded.AdminCourse }) {
     learnAr: (course?.learnAr ?? []).join("\n"),
     requirementsEn: (course?.requirementsEn ?? []).join("\n"),
     requirementsAr: (course?.requirementsAr ?? []).join("\n"),
-    level: course?.level ?? "beginner",
+    audienceEn: (course?.audienceEn ?? []).join("\n"),
+    audienceAr: (course?.audienceAr ?? []).join("\n"),
+    careerPathsEn: (course?.careerPathsEn ?? []).join("\n"),
+    careerPathsAr: (course?.careerPathsAr ?? []).join("\n"),
+    level:course?.level ?? "beginner",
     language: course?.language ?? "ar",
     seoTitleEn: course?.seoTitleEn ?? "",
     seoTitleAr: course?.seoTitleAr ?? "",
@@ -77,6 +81,10 @@ export function DetailsForm({ course }: { course?: recorded.AdminCourse }) {
       learnAr: list(form.learnAr),
       requirementsEn: list(form.requirementsEn),
       requirementsAr: list(form.requirementsAr),
+      audienceEn: list(form.audienceEn),
+      audienceAr: list(form.audienceAr),
+      careerPathsEn: list(form.careerPathsEn),
+      careerPathsAr: list(form.careerPathsAr),
       instructor,
       faqs,
       pricing: { egp: toPrice(pricing.egp), sar: toPrice(pricing.sar), usd: toPrice(pricing.usd) },
@@ -143,6 +151,10 @@ export function DetailsForm({ course }: { course?: recorded.AdminCourse }) {
           <Field label="What you will learn (Arabic)" hint="One point per line."><Textarea {...bind("learnAr")} rows={5} dir="rtl" /></Field>
           <Field label="Requirements (English)" hint="One per line."><Textarea {...bind("requirementsEn")} rows={3} /></Field>
           <Field label="Requirements (Arabic)" hint="One per line."><Textarea {...bind("requirementsAr")} rows={3} dir="rtl" /></Field>
+          <Field label="Who can attend (English)" hint="One group per line."><Textarea {...bind("audienceEn")} rows={4} /></Field>
+          <Field label="Who can attend (Arabic)" hint="One group per line."><Textarea {...bind("audienceAr")} rows={4} dir="rtl" /></Field>
+          <Field label="Career paths (English)" hint="One job title per line."><Textarea {...bind("careerPathsEn")} rows={4} /></Field>
+          <Field label="Career paths (Arabic)" hint="One job title per line."><Textarea {...bind("careerPathsAr")} rows={4} dir="rtl" /></Field>
         </div>
         <div>
           <p className="mb-1.5 text-sm font-medium">Thumbnail</p>

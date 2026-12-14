@@ -35,6 +35,11 @@ export interface RecordedCourseInfo {
   learnAr: string[];
   requirementsEn: string[];
   requirementsAr: string[];
+  /** Missing on courses saved before these sections existed. */
+  audienceEn?: string[];
+  audienceAr?: string[];
+  careerPathsEn?: string[];
+  careerPathsAr?: string[];
   faqs: RecordedFaq[];
   level: "beginner" | "intermediate" | "advanced";
   language: "ar" | "en" | "both";

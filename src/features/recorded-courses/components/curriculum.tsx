@@ -1,4 +1,4 @@
-import { CheckCircle2, Circle, ClipboardList, Lock, PlayCircle, Trophy } from "lucide-react";
+import { CheckCircle2, ChevronDown, Circle, ClipboardList, Folder, Lock, PlayCircle, Trophy } from "lucide-react";
 
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
@@ -15,24 +15,39 @@ export function CurriculumList({
   locale,
   activeId,
   progress,
+  compact,
 }: {
   slug: string;
   curriculum: Curriculum;
   locale: string;
   activeId?: string;
   progress?: { completedLessonIds: string[]; passedQuizIds: string[]; unlockedAll: boolean };
+  /** The course page: closed rows inside one card, each with its length. */
+  compact?: boolean;
 }) {
   const done = new Set(progress?.completedLessonIds ?? []);
 
   return (
-    <div className="space-y-3">
+    <div className={compact ? "divide-y divide-border/70" : "space-y-3"}>
       {curriculum.modules.map((module, index) => (
-        <details key={module._id} open={index === 0 || module.lessons.some((l) => l._id === activeId) || !!progress} className="overflow-hidden rounded-xl border border-border/70 bg-card">
-          <summary className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-semibold">
-            <span>{field(module, "title", locale)}</span>
+        <details
+          key={module._id}
+          open={!compact && (index === 0 || module.lessons.some((l) => l._id === activeId) || !!progress)}
+          className={cn("group overflow-hidden", !compact && "rounded-xl border border-border/70 bg-card")}
+        >
+          <summary className={cn(
+            "flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-sm font-semibold",
+            compact && "list-none [&::-webkit-details-marker]:hidden",
+          )}>
+            <span className="flex min-w-0 flex-1 items-center gap-3">
+              {compact && <Folder className="size-4 shrink-0 text-amber-500" />}
+              {field(module, "title", locale)}
+            </span>
             <span className="shrink-0 text-xs font-normal text-muted-foreground">
               {module.lessons.length} {tr(locale, "lessons", "دروس")}
+              {compact && ` • ${duration(module.lessons.reduce((sum, l) => sum + l.durationSec, 0), locale)}`}
             </span>
+            {compact && <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" />}
           </summary>
           <ul className="border-t border-border/70">
             {module.lessons.map((lesson) => {
@@ -76,7 +91,8 @@ export function CurriculumList({
           prefetch={false}
           aria-current={activeId === "final-exam" ? "page" : undefined}
           className={cn(
-            "flex items-center gap-3 rounded-xl border border-border/70 bg-card px-4 py-3 text-sm font-semibold hover:bg-muted/60",
+            "flex items-center gap-3 px-4 py-3 text-sm font-semibold hover:bg-muted/60",
+            !compact && "rounded-xl border border-border/70 bg-card",
             activeId === "final-exam" && "bg-primary/10",
           )}
         >
