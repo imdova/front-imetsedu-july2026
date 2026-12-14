@@ -101,7 +101,7 @@ export function EnrollCard({ slug, title, enrolled: knownEnrolled }: { slug: str
 
   const quote = prices?.items[slug];
   const free = coupon?.total === 0;
-  // A 100 % coupon enrolls without any gateway, so it works even while one is off.
+  // A 100 % coupon enrolls without any gateway.
   const canPay = !!quote && (free || prices!.payments.available);
   const methods = prices?.payments.methods ?? [];
   const ask = whatsappLink(tr(
@@ -210,7 +210,9 @@ export function EnrollCard({ slug, title, enrolled: knownEnrolled }: { slug: str
         </div>
       )}
 
-      {quote && (
+      {/* No coupon box while payment is closed: it sends people hunting for codes.
+          A 100 % code therefore cannot be redeemed there either. */}
+      {quote && prices!.payments.available && (
         <div className="flex gap-2">
           <Input
             value={code}

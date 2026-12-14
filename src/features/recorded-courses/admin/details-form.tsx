@@ -40,6 +40,7 @@ export function DetailsForm({ course }: { course?: recorded.AdminCourse }) {
     audienceAr: (course?.audienceAr ?? []).join("\n"),
     careerPathsEn: (course?.careerPathsEn ?? []).join("\n"),
     careerPathsAr: (course?.careerPathsAr ?? []).join("\n"),
+    feedbackVideos: (course?.feedbackVideos ?? []).join("\n"),
     level:course?.level ?? "beginner",
     language: course?.language ?? "ar",
     seoTitleEn: course?.seoTitleEn ?? "",
@@ -85,6 +86,7 @@ export function DetailsForm({ course }: { course?: recorded.AdminCourse }) {
       audienceAr: list(form.audienceAr),
       careerPathsEn: list(form.careerPathsEn),
       careerPathsAr: list(form.careerPathsAr),
+      feedbackVideos: list(form.feedbackVideos),
       instructor,
       faqs,
       pricing: { egp: toPrice(pricing.egp), sar: toPrice(pricing.sar), usd: toPrice(pricing.usd) },
@@ -155,6 +157,9 @@ export function DetailsForm({ course }: { course?: recorded.AdminCourse }) {
           <Field label="Who can attend (Arabic)" hint="One group per line."><Textarea {...bind("audienceAr")} rows={4} dir="rtl" /></Field>
           <Field label="Career paths (English)" hint="One job title per line."><Textarea {...bind("careerPathsEn")} rows={4} /></Field>
           <Field label="Career paths (Arabic)" hint="One job title per line."><Textarea {...bind("careerPathsAr")} rows={4} dir="rtl" /></Field>
+          <Field label="Trainee feedback videos" hint="One YouTube link per line. Real trainees who agreed to appear only.">
+            <Textarea {...bind("feedbackVideos")} rows={3} dir="ltr" />
+          </Field>
         </div>
         <div>
           <p className="mb-1.5 text-sm font-medium">Thumbnail</p>

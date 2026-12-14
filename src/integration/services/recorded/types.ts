@@ -40,6 +40,8 @@ export interface RecordedCourseInfo {
   audienceAr?: string[];
   careerPathsEn?: string[];
   careerPathsAr?: string[];
+  /** YouTube links of trainee feedback videos. */
+  feedbackVideos?: string[];
   faqs: RecordedFaq[];
   level: "beginner" | "intermediate" | "advanced";
   language: "ar" | "en" | "both";

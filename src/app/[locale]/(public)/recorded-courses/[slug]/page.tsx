@@ -90,6 +90,7 @@ export default async function RecordedCoursePage({ params }: { params: Params })
   const instructorName = field(instructor, "name", locale);
   const url = localeUrl(coursePath(slug), locale);
   const promo = course.promoVideoUrl ? extractYouTubeVideoId(course.promoVideoUrl) : "";
+  const feedback = (course.feedbackVideos ?? []).map((u) => extractYouTubeVideoId(u)).filter((id): id is string => !!id);
   const { curriculum } = course;
   const hasAudience = audience.length > 0 || requirements.length > 0;
 
@@ -268,6 +269,28 @@ export default async function RecordedCoursePage({ params }: { params: Params })
             </div>
             <CurriculumList compact slug={slug} curriculum={curriculum} locale={locale} />
           </section>
+
+          {feedback.length > 0 && (
+            <section>
+              <SectionTitle>{tr(locale, "What our trainees say", "آراء متدربينا")}</SectionTitle>
+              {/* They attended taught programmes, not this recorded edition; say so. */}
+              <p className="mb-4 text-sm text-muted-foreground">
+                {tr(locale, "Video feedback from trainees of IMETS preparation courses.", "آراء مصورة من متدربين في كورسات التحضير بـ IMETS.")}
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {feedback.map((id, i) => (
+                  <iframe
+                    key={id}
+                    title={`${tr(locale, "Trainee feedback", "رأي متدرب")} ${i + 1}`}
+                    src={`https://www.youtube-nocookie.com/embed/${id}`}
+                    loading="lazy"
+                    allowFullScreen
+                    className="aspect-video w-full rounded-2xl border-0 bg-black shadow-sm"
+                  />
+                ))}
+              </div>
+            </section>
+          )}
         </div>
 
         <aside className="row-start-4 min-w-0 space-y-4 pb-6 lg:col-start-2 lg:row-start-2 lg:pt-6">
