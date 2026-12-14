@@ -96,7 +96,8 @@ export const adminOrders = (params: Record<string, string | number>): Promise<Re
   api.get(`${ADMIN}/orders`, { ...fresh, params });
 export const adminRevenue = (): Promise<Result<{ currency: T.RecordedCurrency; total: number; orders: number }[]>> => api.get(`${ADMIN}/revenue`, fresh);
 export const adminStats = (): Promise<Result<T.CourseStats[]>> => api.get(`${ADMIN}/stats`, fresh);
-export const adminLeads = (): Promise<Result<T.RecordedLead[]>> => api.get(`${ADMIN}/leads`, fresh);
+export const adminLeads = (courseId?: string): Promise<Result<T.RecordedLead[]>> =>
+  api.get(`${ADMIN}/leads`, courseId ? { ...fresh, params: { courseId } } : fresh);
 export const adminExportLeads = (): Promise<Result<void>> => api.download(`${ADMIN}/leads/export`, "recorded-course-leads.csv");
 export const adminCoupons = (): Promise<Result<T.Coupon[]>> => api.get(`${ADMIN}/coupons`, fresh);
 export const adminCreateCoupon = (body: T.CouponInput): Promise<Result<T.Coupon>> => api.post(`${ADMIN}/coupons`, body);

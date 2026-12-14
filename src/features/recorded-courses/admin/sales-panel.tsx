@@ -218,9 +218,16 @@ function Coupons({ coupons, courses }: { coupons: recorded.Coupon[]; courses: re
 
 // ─── Access ───────────────────────────────────────────────
 
-function Access({ courses, log }: { courses: recorded.AdminCourseRow[]; log: recorded.AccessLogRow[] }) {
+/** With `fixedCourseId` it shows one course's students, without the picker and the log. */
+export function Access({
+  courses = [], log = [], fixedCourseId,
+}: {
+  courses?: recorded.AdminCourseRow[];
+  log?: recorded.AccessLogRow[];
+  fixedCourseId?: string;
+}) {
   const { busy, run } = useAction();
-  const [courseId, setCourseId] = React.useState(courses[0]?._id ?? "");
+  const [courseId, setCourseId] = React.useState(fixedCourseId ?? courses[0]?._id ?? "");
   const [students, setStudents] = React.useState<recorded.CourseStudent[] | null>(null);
   const [version, setVersion] = React.useState(0);
   const [revoking, setRevoking] = React.useState<recorded.CourseStudent | null>(null);
@@ -251,11 +258,13 @@ function Access({ courses, log }: { courses: recorded.AdminCourseRow[]; log: rec
     <div className="space-y-4">
       <Panel title="Students and access">
         <p className="text-sm text-muted-foreground">Payments enroll students by themselves. Use this only for exceptions; every change is logged with your account and reason.</p>
-        <Field label="Course">
-          <NativeSelect value={courseId} onChange={(e) => { setStudents(null); setCourseId(e.target.value); }}>
-            {courses.map((c) => <option key={c._id} value={c._id}>{c.titleEn}</option>)}
-          </NativeSelect>
-        </Field>
+        {!fixedCourseId && (
+          <Field label="Course">
+            <NativeSelect value={courseId} onChange={(e) => { setStudents(null); setCourseId(e.target.value); }}>
+              {courses.map((c) => <option key={c._id} value={c._id}>{c.titleEn}</option>)}
+            </NativeSelect>
+          </Field>
+        )}
         <form onSubmit={grant} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
           <Input name="email" type="email" required placeholder="Student's account email" />
           <Input name="reason" required minLength={3} maxLength={300} placeholder="Reason" />
@@ -279,20 +288,22 @@ function Access({ courses, log }: { courses: recorded.AdminCourseRow[]; log: rec
         </Table>
       </Panel>
 
-      <Panel title="Access log">
-        <Table head={["When", "Action", "Student", "Course", "Reason", "By"]} empty={log.length === 0}>
-          {log.map((l, i) => (
-            <tr key={i}>
-              <td className="whitespace-nowrap">{day(l.at)}</td>
-              <td>{l.action}</td>
-              <td>{l.user}</td>
-              <td>{l.course}</td>
-              <td>{l.reason}</td>
-              <td>{l.admin}</td>
-            </tr>
-          ))}
-        </Table>
-      </Panel>
+      {!fixedCourseId && (
+        <Panel title="Access log">
+          <Table head={["When", "Action", "Student", "Course", "Reason", "By"]} empty={log.length === 0}>
+            {log.map((l, i) => (
+              <tr key={i}>
+                <td className="whitespace-nowrap">{day(l.at)}</td>
+                <td>{l.action}</td>
+                <td>{l.user}</td>
+                <td>{l.course}</td>
+                <td>{l.reason}</td>
+                <td>{l.admin}</td>
+              </tr>
+            ))}
+          </Table>
+        </Panel>
+      )}
 
       <Dialog open={!!revoking} onOpenChange={(o) => !o && setRevoking(null)}>
         <DialogContent>

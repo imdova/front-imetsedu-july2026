@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { FileQuestion, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import * as recorded from "@/lib/dal/recorded";
@@ -11,7 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Field, NativeSelect, Panel, Table, useAction } from "./shared";
+import { Field, NativeSelect, Table, useAction } from "./shared";
+import { SectionCard } from "./ui";
 
 const choice = (textEn = "", textAr = "", isCorrect = false) => ({ textEn, textAr, isCorrect });
 const TRUE_FALSE = () => [choice("True", "صح", true), choice("False", "خطأ")];
@@ -187,7 +188,7 @@ export function QuizEditor({ course }: { course: recorded.AdminCourse }) {
   const quiz = course.quizzes.find((q) => q._id === editing);
 
   return (
-    <Panel title="Quizzes">
+    <SectionCard icon={FileQuestion} title="Quizzes" description="Write questions here, then attach a quiz to a lesson or use it as the final exam.">
       <form
         className="flex flex-wrap gap-2"
         onSubmit={async (e) => {
@@ -234,6 +235,6 @@ export function QuizEditor({ course }: { course: recorded.AdminCourse }) {
           setDoomed(null);
         }}
       />
-    </Panel>
+    </SectionCard>
   );
 }

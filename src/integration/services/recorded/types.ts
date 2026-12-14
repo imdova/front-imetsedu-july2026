@@ -323,6 +323,9 @@ export interface AdminCourse extends AdminCourseFields {
   modules: AdminModule[];
   quizzes: AdminQuiz[];
   publishProblems: string[];
+  totalDurationSec: number;
+  publishedAt: string | null;
+  updatedAt: string;
 }
 
 export interface AdminOrder extends Omit<RecordedOrderSummary, "courseSlug" | "redirectUrl"> {
