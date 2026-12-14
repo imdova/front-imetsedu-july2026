@@ -25,15 +25,12 @@ export function PublicHeader({
   locale = "en",
   megaCategories = [],
   megaCourses = [],
-  showRecorded = false,
 }: {
   logoLight?: string;
   logoBlue?: string;
   locale?: string;
   megaCategories?: MegaCategory[];
   megaCourses?: MegaCourse[];
-  /** Only once a recorded course is published. */
-  showRecorded?: boolean;
 }) {
   const pathname = usePathname();
   // The logo is the school's name, so it reads in the page's language.
@@ -43,11 +40,6 @@ export function PublicHeader({
   const tm = useTranslations("Marketing");
   const tc = useTranslations("Common");
 
-  // Under Resources: the top bar has no room for another item at laptop widths.
-  const resources = showRecorded
-    ? [{ titleKey: "navRecorded", href: "/recorded-courses", icon: "PlayCircle" }, ...PUBLIC_RESOURCES]
-    : PUBLIC_RESOURCES;
-
   const links = PUBLIC_NAV.map((item) => ({
     href: item.href,
     label: tn(item.titleKey),
@@ -56,13 +48,13 @@ export function PublicHeader({
       item.href === RESOURCES_HREF
         // The dropdown has no page of its own — light it up when the visitor is
         // on any of its children.
-        ? resources.some((r) => pathname === r.href || pathname.startsWith(`${r.href}/`))
+        ? PUBLIC_RESOURCES.some((r) => pathname === r.href || pathname.startsWith(`${r.href}/`))
         : item.href === "/"
           ? pathname === "/"
           : pathname === item.href || pathname.startsWith(`${item.href}/`),
   }));
 
-  const resourceLinks = resources.map((item) => ({
+  const resourceLinks = PUBLIC_RESOURCES.map((item) => ({
     href: item.href,
     label: tn(item.titleKey),
     desc: tn(`${item.titleKey}Desc`),
@@ -126,7 +118,9 @@ export function PublicHeader({
           )}
         </Link>
 
-        <nav className="ms-6 hidden items-center gap-1 lg:flex">
+        {/* The full row shows from `xl` (1280px); the menu button below uses the
+            same breakpoint. */}
+        <nav className="ms-6 hidden items-center gap-1 xl:flex">
           {links.map((l) =>
             l.href === RESOURCES_HREF ? (
               <ResourcesMenu
@@ -194,8 +188,9 @@ export function PublicHeader({
             <Link href="/become-instructor">{tm("footerBecomeInstructor")}</Link>
           </Button>
 
-          <Sheet>
-            <SheetTrigger asChild className="lg:hidden">
+          {/* Keyed by path so the menu closes once a link has navigated. */}
+          <Sheet key={pathname}>
+            <SheetTrigger asChild className="xl:hidden">
               <Button
                 variant="ghost"
                 size="icon"
@@ -207,7 +202,8 @@ export function PublicHeader({
                 <Menu className="size-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-72">
+            {/* Scrolls: on a short laptop screen the list is taller than the window. */}
+            <SheetContent side="right" className="w-72 overflow-y-auto pb-4">
               <SheetTitle className="px-4 pt-2">{BRAND.fullName}</SheetTitle>
               <nav className="mt-4 flex flex-col gap-1 px-2">
                 {links.map((l) =>

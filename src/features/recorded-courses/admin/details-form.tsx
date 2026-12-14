@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 
+import { useRouter } from "@/i18n/navigation";
 import * as recorded from "@/lib/dal/recorded";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,35 +18,37 @@ const list = (text: string) => text.split("\n").map((l) => l.trim()).filter(Bool
 
 const EMPTY_INSTRUCTOR: recorded.RecordedInstructor = { nameEn: "", nameAr: "", titleEn: "", titleAr: "", bioEn: "", bioAr: "", image: "" };
 
-export function DetailsForm({ course }: { course: recorded.AdminCourse }) {
+/** Without a course it creates one; with a course it saves the changes. */
+export function DetailsForm({ course }: { course?: recorded.AdminCourse }) {
+  const router = useRouter();
   const { busy, run } = useAction();
   const [form, setForm] = React.useState(() => ({
-    titleEn: course.titleEn ?? "",
-    titleAr: course.titleAr ?? "",
-    slug: course.slug,
-    shortDescriptionEn: course.shortDescriptionEn ?? "",
-    shortDescriptionAr: course.shortDescriptionAr ?? "",
-    descriptionEn: course.descriptionEn ?? "",
-    descriptionAr: course.descriptionAr ?? "",
-    thumbnailUrl: course.thumbnailUrl ?? "",
-    promoVideoUrl: course.promoVideoUrl ?? "",
-    learnEn: (course.learnEn ?? []).join("\n"),
-    learnAr: (course.learnAr ?? []).join("\n"),
-    requirementsEn: (course.requirementsEn ?? []).join("\n"),
-    requirementsAr: (course.requirementsAr ?? []).join("\n"),
-    level: course.level ?? "beginner",
-    language: course.language ?? "ar",
-    seoTitleEn: course.seoTitleEn ?? "",
-    seoTitleAr: course.seoTitleAr ?? "",
-    seoDescriptionEn: course.seoDescriptionEn ?? "",
-    seoDescriptionAr: course.seoDescriptionAr ?? "",
+    titleEn: course?.titleEn ?? "",
+    titleAr: course?.titleAr ?? "",
+    slug: course?.slug ?? "",
+    shortDescriptionEn: course?.shortDescriptionEn ?? "",
+    shortDescriptionAr: course?.shortDescriptionAr ?? "",
+    descriptionEn: course?.descriptionEn ?? "",
+    descriptionAr: course?.descriptionAr ?? "",
+    thumbnailUrl: course?.thumbnailUrl ?? "",
+    promoVideoUrl: course?.promoVideoUrl ?? "",
+    learnEn: (course?.learnEn ?? []).join("\n"),
+    learnAr: (course?.learnAr ?? []).join("\n"),
+    requirementsEn: (course?.requirementsEn ?? []).join("\n"),
+    requirementsAr: (course?.requirementsAr ?? []).join("\n"),
+    level: course?.level ?? "beginner",
+    language: course?.language ?? "ar",
+    seoTitleEn: course?.seoTitleEn ?? "",
+    seoTitleAr: course?.seoTitleAr ?? "",
+    seoDescriptionEn: course?.seoDescriptionEn ?? "",
+    seoDescriptionAr: course?.seoDescriptionAr ?? "",
   }));
-  const [instructor, setInstructor] = React.useState<recorded.RecordedInstructor>({ ...EMPTY_INSTRUCTOR, ...course.instructor });
+  const [instructor, setInstructor] = React.useState<recorded.RecordedInstructor>({ ...EMPTY_INSTRUCTOR, ...course?.instructor });
   const [faqs, setFaqs] = React.useState<recorded.RecordedFaq[]>(() =>
-    (course.faqs ?? []).map(({ questionEn, questionAr, answerEn, answerAr }) => ({ questionEn, questionAr, answerEn, answerAr })),
+    (course?.faqs ?? []).map(({ questionEn, questionAr, answerEn, answerAr }) => ({ questionEn, questionAr, answerEn, answerAr })),
   );
   const [pricing, setPricing] = React.useState(() => ({
-    egp: toText(course.pricing?.egp), sar: toText(course.pricing?.sar), usd: toText(course.pricing?.usd),
+    egp: toText(course?.pricing?.egp), sar: toText(course?.pricing?.sar), usd: toText(course?.pricing?.usd),
   }));
 
   const bind = (key: keyof typeof form) => ({
@@ -65,45 +68,58 @@ export function DetailsForm({ course }: { course: recorded.AdminCourse }) {
 
   function save(event: React.FormEvent) {
     event.preventDefault();
-    void run(
-      () => recorded.adminUpdateCourse(course._id, {
-        ...form,
-        learnEn: list(form.learnEn),
-        learnAr: list(form.learnAr),
-        requirementsEn: list(form.requirementsEn),
-        requirementsAr: list(form.requirementsAr),
-        instructor,
-        faqs,
-        pricing: { egp: toPrice(pricing.egp), sar: toPrice(pricing.sar), usd: toPrice(pricing.usd) },
-      }),
-      "Saved",
-    );
+    const { slug, ...fields } = form;
+    const body = {
+      ...fields,
+      // Empty on a new course: the API makes it from the English title.
+      ...(slug.trim() ? { slug: slug.trim() } : {}),
+      learnEn: list(form.learnEn),
+      learnAr: list(form.learnAr),
+      requirementsEn: list(form.requirementsEn),
+      requirementsAr: list(form.requirementsAr),
+      instructor,
+      faqs,
+      pricing: { egp: toPrice(pricing.egp), sar: toPrice(pricing.sar), usd: toPrice(pricing.usd) },
+    };
+    if (course) {
+      void run(() => recorded.adminUpdateCourse(course._id, body), "Saved");
+      return;
+    }
+    void run(() => recorded.adminCreateCourse(body), "Course created as a draft").then((created) => {
+      if (created) router.push(`/admin/recorded-courses/${created._id}`);
+    });
   }
+
+  const prices = (
+    <Panel title="Prices">
+      <p className="text-sm text-muted-foreground">A visitor sees one currency: EGP in Egypt, SAR in Saudi Arabia, USD everywhere else. All three are needed to publish.</p>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {(["egp", "sar", "usd"] as const).map((c) => (
+          <fieldset key={c} className="space-y-2 rounded-xl border border-border/70 p-3">
+            <legend className="px-1 text-sm font-semibold uppercase">{c}</legend>
+            <Field label="Price">
+              <Input type="number" min={0} step="0.01" dir="ltr" value={pricing[c].price} onChange={(e) => setPricing((p) => ({ ...p, [c]: { ...p[c], price: e.target.value } }))} />
+            </Field>
+            <Field label="Sale price (optional)">
+              <Input type="number" min={0} step="0.01" dir="ltr" value={pricing[c].salePrice} onChange={(e) => setPricing((p) => ({ ...p, [c]: { ...p[c], salePrice: e.target.value } }))} />
+            </Field>
+          </fieldset>
+        ))}
+      </div>
+    </Panel>
+  );
 
   return (
     <form onSubmit={save} className="space-y-5">
-      <Panel title="Prices">
-        <p className="text-sm text-muted-foreground">A visitor sees one currency: EGP in Egypt, SAR in Saudi Arabia, USD everywhere else. All three are needed to publish.</p>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {(["egp", "sar", "usd"] as const).map((c) => (
-            <fieldset key={c} className="space-y-2 rounded-xl border border-border/70 p-3">
-              <legend className="px-1 text-sm font-semibold uppercase">{c}</legend>
-              <Field label="Price">
-                <Input type="number" min={0} step="0.01" dir="ltr" value={pricing[c].price} onChange={(e) => setPricing((p) => ({ ...p, [c]: { ...p[c], price: e.target.value } }))} />
-              </Field>
-              <Field label="Sale price (optional)">
-                <Input type="number" min={0} step="0.01" dir="ltr" value={pricing[c].salePrice} onChange={(e) => setPricing((p) => ({ ...p, [c]: { ...p[c], salePrice: e.target.value } }))} />
-              </Field>
-            </fieldset>
-          ))}
-        </div>
-      </Panel>
+      {course && prices}
 
       <Panel title="Course">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Title (English)"><Input {...bind("titleEn")} required /></Field>
+          <Field label="Title (English)"><Input {...bind("titleEn")} required minLength={2} /></Field>
           <Field label="Title (Arabic)"><Input {...bind("titleAr")} dir="rtl" /></Field>
-          <Field label="Slug"><Input {...bind("slug")} dir="ltr" required /></Field>
+          <Field label="Slug" hint={course ? undefined : "Part of the address. Left empty, it is made from the English title."}>
+            <Input {...bind("slug")} dir="ltr" required={!!course} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="cphq-self-paced" />
+          </Field>
           <Field label="Promo video (YouTube link, optional)"><Input {...bind("promoVideoUrl")} dir="ltr" /></Field>
           <Field label="Level">
             <NativeSelect {...bind("level")}>
@@ -133,6 +149,8 @@ export function DetailsForm({ course }: { course: recorded.AdminCourse }) {
           <ImageUpload value={form.thumbnailUrl} onChange={(url) => setForm((f) => ({ ...f, thumbnailUrl: url }))} className="max-w-sm" />
         </div>
       </Panel>
+
+      {!course && prices}
 
       <Panel title="Instructor">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -181,7 +199,7 @@ export function DetailsForm({ course }: { course: recorded.AdminCourse }) {
 
       <div className="sticky bottom-0 z-10 border-t border-border/70 bg-background/95 py-3 backdrop-blur">
         <Button type="submit" disabled={busy}>
-          {busy && <Loader2 className="size-4 animate-spin" />} Save details and prices
+          {busy && <Loader2 className="size-4 animate-spin" />} {course ? "Save details and prices" : "Create draft course"}
         </Button>
       </div>
     </form>

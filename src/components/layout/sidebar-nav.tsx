@@ -124,7 +124,7 @@ export function SidebarNav({ collapsed, onNavigate, nav = ADMIN_NAV }: SidebarNa
                 const active =
                   matches(item.href) &&
                   !(item.yieldsToSiblings &&
-                    section.items.some((other) => other.href.startsWith(`${item.href}/`) && matches(other.href)));
+                    nav.some((s) => s.items.some((other) => other.href.startsWith(`${item.href}/`) && matches(other.href))));
                 const label = t(item.titleKey);
 
                 const link = (

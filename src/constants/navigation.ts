@@ -144,6 +144,19 @@ export const ADMIN_NAV: NavSection[] = [
         requiredPermissions: ["lms.courses.create"],
       },
       {
+        titleKey: "recordedCourses",
+        href: "/admin/recorded-courses",
+        icon: "PlayCircle",
+        requiredPermissions: ["recorded.courses.view"],
+        yieldsToSiblings: true,
+      },
+      {
+        titleKey: "newRecordedCourse",
+        href: "/admin/recorded-courses/new",
+        icon: "Plus",
+        requiredPermissions: ["recorded.courses.manage"],
+      },
+      {
         titleKey: "registrations",
         href: "/admin/courses/registrations",
         icon: "UserPlus",
@@ -177,13 +190,6 @@ export const ADMIN_NAV: NavSection[] = [
   {
     labelKey: "sectionRecorded",
     items: [
-      {
-        titleKey: "recordedCourses",
-        href: "/admin/recorded-courses",
-        icon: "PlayCircle",
-        requiredPermissions: ["recorded.courses.view"],
-        yieldsToSiblings: true,
-      },
       {
         titleKey: "recordedSales",
         href: "/admin/recorded-courses/sales",
@@ -635,19 +641,19 @@ export const RESOURCES_HREF = "#resources";
 export const PUBLIC_NAV: NavItem[] = [
   { titleKey: "navHome", href: "/", icon: "Home" },
   { titleKey: "navCourses", href: "/courses", icon: "GraduationCap" },
-  { titleKey: "navFreeLectures", href: "/free-courses", icon: "PlayCircle" },
+  { titleKey: "navRecorded", href: "/recorded-courses", icon: "PlayCircle" },
   // Rendered as a dropdown, not a link — RESOURCES_HREF is a sentinel, there is
   // no /resources page. The header swaps it for the Resources menu.
   { titleKey: "navResources", href: RESOURCES_HREF, icon: "BookOpen" },
-  { titleKey: "navInstructors", href: "/instructors", icon: "Users" },
   { titleKey: "navGraduates", href: "/graduates", icon: "Award" },
   { titleKey: "navCareers", href: "/careers", icon: "Briefcase" },
   { titleKey: "navPartnership", href: "/lp/partnership", icon: "Handshake" },
-  { titleKey: "navContact", href: "/contact", icon: "Mail" },
 ];
 
 /** What lives under the public "Resources" menu. Blog moved here from top level. */
 export const PUBLIC_RESOURCES: NavItem[] = [
+  { titleKey: "navFreeLectures", href: "/free-courses", icon: "PlayCircle" },
+  { titleKey: "navInstructors", href: "/instructors", icon: "Users" },
   { titleKey: "navBlog", href: "/blog", icon: "Newspaper" },
   { titleKey: "navFreeExam", href: "/free-exam", icon: "ClipboardList" },
   { titleKey: "navReviews", href: "/success-stories", icon: "MessageSquareQuote" },

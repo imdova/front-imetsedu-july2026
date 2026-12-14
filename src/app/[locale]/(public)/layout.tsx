@@ -7,7 +7,6 @@ import { FooterGate } from "@/features/marketing/components/footer-gate";
 import { PublicBannerBar } from "@/features/marketing/components/public-banner-bar";
 import { getTheme } from "@/lib/db/site-settings";
 import { dal } from "@/lib/dal";
-import { listCourses as listRecordedCourses } from "@/lib/dal/recorded";
 import { JsonLd } from "@/components/seo/json-ld";
 import { CardIconSprite } from "@/components/shared/card-icon-sprite";
 import { organizationLd, websiteLd } from "@/lib/seo";
@@ -51,9 +50,6 @@ export default async function PublicLayout({
       </div>
     );
   }
-
-  const recordedRes = await listRecordedCourses();
-  const showRecorded = recordedRes.ok && recordedRes.data.length > 0;
 
   // Mega-menu data, fetched here (server) so the panel is populated on first
   // paint rather than flashing in from a client fetch. Categories are derived
@@ -114,7 +110,7 @@ export default async function PublicLayout({
         {/* Paths for <CardIcon>, referenced by course cards. Once per page. */}
         <CardIconSprite />
         <PublicBannerBar />
-        <PublicHeader logoLight={logoLight} logoBlue={logoBlue} locale={locale} megaCategories={megaCategories} megaCourses={megaCourses} showRecorded={showRecorded} />
+        <PublicHeader logoLight={logoLight} logoBlue={logoBlue} locale={locale} megaCategories={megaCategories} megaCourses={megaCourses} />
         <main className="flex-1">{children}</main>
         <FooterGate><PublicFooter logoLight={logoLight} /></FooterGate>
       </div>
