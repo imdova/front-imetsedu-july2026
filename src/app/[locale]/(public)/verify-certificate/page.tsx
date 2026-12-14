@@ -2,6 +2,7 @@ import { CheckCircle2, XCircle, ShieldCheck, Calendar, GraduationCap, Search } f
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { dal } from "@/lib/dal";
+import { redirect } from "@/i18n/navigation";
 import { formatDate } from "@/lib/utils";
 import { VerifyForm } from "@/features/marketing/components/verify-form";
 
@@ -41,6 +42,11 @@ export default async function VerifyCertificatePage({
       (c) => c.code.trim().toLowerCase() === code.toLowerCase(),
     );
     const recipient = profileRes.ok ? profileRes.data.name : undefined;
+
+    // Recorded-course certificates have their own public check.
+    if (!cert && /^IM-\d{4}-[A-Z0-9]+$/i.test(code)) {
+      redirect({ href: `/verify/${code.toUpperCase()}`, locale });
+    }
 
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
