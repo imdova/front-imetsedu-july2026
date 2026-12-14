@@ -75,25 +75,49 @@ function uploadVideo(lessonId: string, file: File, onProgress: (percent: number)
   });
 }
 
-/** Search the VdoCipher library; picking a video fills its id and length. */
-function VdoPicker({ onPick }: { onPick: (id: string, seconds: number) => void }) {
+/**
+ * Pick a VdoCipher video; its id and length fill the lesson. VdoCipher searches
+ * one folder at a time, so the folder is chosen first, the course's own by default.
+ */
+function VdoPicker({ course, onPick }: { course: recorded.AdminCourse; onPick: (id: string, seconds: number) => void }) {
   const [accounts, setAccounts] = React.useState<{ id: string; label: string }[]>([]);
-  const [account, setAccount] = React.useState("");
+  const [account, setAccount] = React.useState(course.videoAccountId ?? "");
+  const [folders, setFolders] = React.useState<{ id: string; name: string }[]>([]);
+  const [folder, setFolder] = React.useState(course.videoFolderId || "root");
   const [query, setQuery] = React.useState("");
   const [rows, setRows] = React.useState<{ id: string; title: string; length: number }[] | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const own = course.videoFolderId && account === course.videoAccountId ? course.videoFolderId : "";
 
   React.useEffect(() => {
     void dal.videoLibrary.fetchAccounts().then((r) => {
       if (!r.ok) return;
       setAccounts(r.data);
-      setAccount(r.data[0]?.id ?? "");
+      setAccount((current) => current || (r.data[0]?.id ?? ""));
     });
   }, []);
 
+  React.useEffect(() => {
+    if (!account) return;
+    let cancelled = false;
+    void dal.videoLibrary.fetchFolder("root", account).then((r) => { if (!cancelled && r.ok) setFolders(r.data.folders); });
+    return () => { cancelled = true; };
+  }, [account]);
+
+  React.useEffect(() => {
+    if (!account) return;
+    let cancelled = false;
+    void dal.videoLibrary.fetchVideos({ folderId: folder, account, limit: 40 }).then((r) => {
+      if (cancelled) return;
+      if (!r.ok) toast.error(r.error);
+      setRows(r.ok ? r.data.rows : []);
+    });
+    return () => { cancelled = true; };
+  }, [account, folder]);
+
   async function search() {
     setBusy(true);
-    const res = await dal.videoLibrary.fetchVideos({ q: query.trim() || undefined, account, limit: 20 });
+    const res = await dal.videoLibrary.fetchVideos({ q: query.trim() || undefined, folderId: folder, account, limit: 40 });
     setBusy(false);
     if (!res.ok) return toast.error(res.error);
     setRows(res.data.rows);
@@ -102,10 +126,15 @@ function VdoPicker({ onPick }: { onPick: (id: string, seconds: number) => void }
   return (
     <div className="space-y-2 rounded-xl border border-dashed border-border p-3">
       {accounts.length > 1 && (
-        <NativeSelect value={account} onChange={(e) => setAccount(e.target.value)} aria-label="VdoCipher account">
+        <NativeSelect value={account} onChange={(e) => { setAccount(e.target.value); setFolder("root"); setRows(null); }} aria-label="VdoCipher account">
           {accounts.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
         </NativeSelect>
       )}
+      <NativeSelect value={folder} onChange={(e) => { setFolder(e.target.value); setRows(null); }} aria-label="Folder">
+        {own && <option value={own}>This course&apos;s folder</option>}
+        <option value="root">Videos outside any folder</option>
+        {folders.filter((f) => f.id !== own).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+      </NativeSelect>
       <div className="flex gap-2">
         <Input
           value={query}
@@ -117,6 +146,7 @@ function VdoPicker({ onPick }: { onPick: (id: string, seconds: number) => void }
           {busy ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />} Find
         </Button>
       </div>
+      {!rows && <p className="text-sm text-muted-foreground">Loading videos…</p>}
       {rows && (
         <ul className="max-h-44 overflow-y-auto text-sm">
           {rows.length === 0 && <li className="text-muted-foreground">No videos found.</li>}
@@ -322,7 +352,7 @@ export function LessonPanel({
                 <>
                   <Input value={form.vdocipherVideoId} onChange={(e) => set("vdocipherVideoId", e.target.value)} dir="ltr" className="font-mono text-xs" placeholder="VdoCipher video ID" aria-label="VdoCipher video ID" />
                   {picking && (
-                    <VdoPicker onPick={(id, seconds) => { setForm((f) => ({ ...f, vdocipherVideoId: id, length: clock(seconds) })); setPicking(false); }} />
+                    <VdoPicker course={course} onPick={(id, seconds) => { setForm((f) => ({ ...f, vdocipherVideoId: id, length: clock(seconds) })); setPicking(false); }} />
                   )}
                 </>
               )}

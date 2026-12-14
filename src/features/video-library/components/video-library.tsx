@@ -1,14 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { ChevronLeft, ChevronRight, Copy, Film, Folder, FolderPlus, KeyRound, Loader2, MoreVertical, Pencil, Play, RefreshCw, Search, Trash2, UploadCloud } from "lucide-react";
+import { ChevronLeft, ChevronRight, Film, Folder, FolderPlus, KeyRound, Loader2, MoreVertical, Pencil, RefreshCw, Search, Trash2, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
 
 import { Link, useRouter } from "@/i18n/navigation";
 import { dal } from "@/lib/dal";
 import type { FolderView, LibraryVideo, VdoAccount } from "@/lib/dal/video-library";
 import { useConfirm } from "@/hooks/use-confirm";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -17,6 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { PAGE_SIZE } from "../lib/constants";
 import { AccountsDialog } from "./accounts-dialog";
 import { UploadDialog } from "./upload-dialog";
+import { VideoCard } from "./video-card";
 import { VideoPreviewDialog } from "./video-preview-dialog";
 
 const HREF = "/admin/video-library";
@@ -31,21 +31,6 @@ const makeHref = (account: string) => (p: { folder?: string; page?: number; q?: 
   const s = qs.toString();
   return s ? `${HREF}?${s}` : HREF;
 };
-
-const duration = (sec: number) => {
-  const s = Math.max(0, Math.round(sec));
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return h ? `${h}:${pad(m)}:${pad(r)}` : `${pad(m)}:${pad(r)}`;
-};
-
-function StatusBadge({ status }: { status: string }) {
-  const s = status.toLowerCase();
-  if (s === "ready") return <Badge className="border-green-200 bg-green-50 text-green-700">Ready</Badge>;
-  if (s.includes("fail") || s.includes("error")) return <Badge variant="destructive">Failed</Badge>;
-  // PRE-Upload / Queued / Encoding … — it is on its way, just not playable yet.
-  return <Badge className="border-amber-200 bg-amber-50 text-amber-700">{s === "encoding" ? "Processing" : status.charAt(0).toUpperCase() + status.slice(1).toLowerCase()}</Badge>;
-}
 
 export function VideoLibrary({
   accounts, account, folderId, view, videos, page, q, error,
@@ -119,10 +104,6 @@ export function VideoLibrary({
     if (!r.ok) { toast.error(r.error); return; }
     toast.success("Video deleted");
     refresh();
-  };
-
-  const copyId = async (id: string) => {
-    try { await navigator.clipboard.writeText(id); toast.success("Video ID copied"); } catch { toast.error("Could not copy — select the ID and copy it manually"); }
   };
 
   const submitSearch = (e: React.FormEvent) => { e.preventDefault(); router.push(href({ folder: folderId, q: search.trim() })); };
@@ -210,40 +191,9 @@ export function VideoLibrary({
       {/* Videos — four per row on desktop */}
       {rows.length > 0 ? (
         <section aria-label="Videos" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {rows.map((v) => {
-            const ready = v.status.toLowerCase() === "ready";
-            return (
-              <article key={v.id} className="overflow-hidden rounded-xl border bg-card">
-                <button
-                  type="button"
-                  disabled={!ready}
-                  onClick={() => setPreview({ id: v.id, title: v.title })}
-                  aria-label={ready ? `Play ${v.title}` : `${v.title} is not ready yet`}
-                  className="group relative block aspect-video w-full bg-muted disabled:cursor-not-allowed"
-                >
-                  {v.poster ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- VdoCipher poster CDN, admin-only thumbnails
-                    <img src={v.poster} alt="" loading="lazy" className="size-full object-cover" />
-                  ) : (
-                    <span className="grid size-full place-items-center text-muted-foreground">{ready ? <Film className="size-8" /> : <Loader2 className="size-6 animate-spin" />}</span>
-                  )}
-                  {ready && <span className="absolute inset-0 grid place-items-center bg-black/0 opacity-0 transition group-hover:bg-black/30 group-hover:opacity-100"><span className="grid size-12 place-items-center rounded-full bg-black/60 text-white"><Play className="size-5 translate-x-0.5 fill-current" /></span></span>}
-                  {v.length > 0 && <span className="absolute bottom-2 end-2 rounded bg-black/75 px-1.5 py-0.5 text-xs font-medium text-white tabular-nums">{duration(v.length)}</span>}
-                </button>
-                <div className="space-y-3 p-3.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="line-clamp-2 text-sm font-medium leading-snug" title={v.title}>{v.title}</h3>
-                    <StatusBadge status={v.status} />
-                  </div>
-                  <div className="flex items-center justify-between gap-2 rounded-md bg-muted/60 px-2.5 py-1.5">
-                    <code className="truncate font-mono text-xs text-muted-foreground" title={v.id}>{v.id}</code>
-                    <Button type="button" variant="ghost" size="icon-sm" onClick={() => copyId(v.id)} aria-label="Copy video ID"><Copy className="size-4" /></Button>
-                  </div>
-                  <Button type="button" variant="outline" size="icon-sm" className="text-destructive hover:text-destructive" onClick={() => removeVideo(v)} aria-label={`Delete ${v.title}`}><Trash2 className="size-4" /></Button>
-                </div>
-              </article>
-            );
-          })}
+          {rows.map((v) => (
+            <VideoCard key={v.id} video={v} onPlay={() => setPreview({ id: v.id, title: v.title })} onDelete={() => void removeVideo(v)} />
+          ))}
         </section>
       ) : !error && account && (
         <div className="grid place-items-center gap-2 rounded-xl border border-dashed py-16 text-center">

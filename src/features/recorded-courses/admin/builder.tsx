@@ -170,7 +170,7 @@ export function CourseBuilder({ course, initialTab, ...data }: OverviewData & { 
         <TabsContent value="videos">
           <VideosTab
             course={course}
-            onOpen={(id) => {
+            onOpenLesson={(id) => {
               // Another lesson with unsaved edits stays open instead of being replaced.
               if (lessonDirty && id !== lesson) toast.info("Save or close the open lesson first");
               else setLesson(id);

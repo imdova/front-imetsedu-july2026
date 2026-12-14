@@ -263,6 +263,9 @@ export interface AdminCourseFields extends Omit<RecordedCourseInfo, "_id" | "pub
   pricing: { egp: AdminPrice; sar: AdminPrice; usd: AdminPrice };
   finalExamQuizId: string | null;
   order: number;
+  /** The VdoCipher folder (and account) holding this course's videos. */
+  videoFolderId?: string;
+  videoAccountId?: string;
 }
 
 export interface AdminLesson {
