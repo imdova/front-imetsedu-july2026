@@ -272,6 +272,26 @@ export const PERMISSION_REGISTRY: UmCategory[] = [
     ],
   },
   {
+    key: "recorded",
+    en: "Recorded Courses",
+    ar: "الدورات المسجلة",
+    modules: [
+      {
+        key: "recordedCourses", en: "Recorded Courses", ar: "الدورات المسجلة",
+        descEn: "Self-paced courses, their sales and students.",
+        descAr: "دورات التعلم الذاتي ومبيعاتها وطلابها.",
+        icon: "PlayCircle", accent: "#10b981",
+        permissions: [
+          p("recorded.courses.view", "View courses", "عرض الدورات"),
+          p("recorded.courses.manage", "Create and edit courses", "إنشاء وتعديل الدورات"),
+          p("recorded.orders.view", "View sales and signups", "عرض المبيعات والتسجيلات", "Includes PII", "يتضمن بيانات شخصية"),
+          p("recorded.coupons.manage", "Manage coupons", "إدارة الكوبونات"),
+          p("recorded.access.manage", "Grant and revoke access", "منح وإلغاء الوصول", "Gives courses without payment", "يمنح الدورات بدون دفع"),
+        ],
+      },
+    ],
+  },
+  {
     key: "students",
     en: "STUDENTS",
     ar: "الطلاب",

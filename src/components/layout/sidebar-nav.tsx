@@ -119,9 +119,12 @@ export function SidebarNav({ collapsed, onNavigate, nav = ADMIN_NAV }: SidebarNa
             {(!sectionCollapsed || collapsed) &&
               visibleItems.map((item) => {
                 const Icon = getIcon(item.icon);
+                const matches = (href: string) =>
+                  pathname === href || pathname.startsWith(`${href}/`);
                 const active =
-                  pathname === item.href ||
-                  pathname.startsWith(`${item.href}/`);
+                  matches(item.href) &&
+                  !(item.yieldsToSiblings &&
+                    section.items.some((other) => other.href.startsWith(`${item.href}/`) && matches(other.href)));
                 const label = t(item.titleKey);
 
                 const link = (

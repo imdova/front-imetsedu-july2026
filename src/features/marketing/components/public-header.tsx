@@ -25,12 +25,15 @@ export function PublicHeader({
   locale = "en",
   megaCategories = [],
   megaCourses = [],
+  showRecorded = false,
 }: {
   logoLight?: string;
   logoBlue?: string;
   locale?: string;
   megaCategories?: MegaCategory[];
   megaCourses?: MegaCourse[];
+  /** Only once a recorded course is published. */
+  showRecorded?: boolean;
 }) {
   const pathname = usePathname();
   // The logo is the school's name, so it reads in the page's language.
@@ -40,6 +43,11 @@ export function PublicHeader({
   const tm = useTranslations("Marketing");
   const tc = useTranslations("Common");
 
+  // Under Resources: the top bar has no room for another item at laptop widths.
+  const resources = showRecorded
+    ? [{ titleKey: "navRecorded", href: "/recorded-courses", icon: "PlayCircle" }, ...PUBLIC_RESOURCES]
+    : PUBLIC_RESOURCES;
+
   const links = PUBLIC_NAV.map((item) => ({
     href: item.href,
     label: tn(item.titleKey),
@@ -48,13 +56,13 @@ export function PublicHeader({
       item.href === RESOURCES_HREF
         // The dropdown has no page of its own — light it up when the visitor is
         // on any of its children.
-        ? PUBLIC_RESOURCES.some((r) => pathname === r.href || pathname.startsWith(`${r.href}/`))
+        ? resources.some((r) => pathname === r.href || pathname.startsWith(`${r.href}/`))
         : item.href === "/"
           ? pathname === "/"
           : pathname === item.href || pathname.startsWith(`${item.href}/`),
   }));
 
-  const resourceLinks = PUBLIC_RESOURCES.map((item) => ({
+  const resourceLinks = resources.map((item) => ({
     href: item.href,
     label: tn(item.titleKey),
     desc: tn(`${item.titleKey}Desc`),

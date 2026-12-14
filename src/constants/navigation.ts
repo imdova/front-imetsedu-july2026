@@ -27,6 +27,8 @@ export interface NavItem {
    * explicitly disabled (key of SiteSettings.features, e.g. "blog"|"events").
    */
   feature?: string;
+  /** Not highlighted while a longer sibling href matches (it has its own item). */
+  yieldsToSiblings?: boolean;
 }
 
 export interface NavSection {
@@ -169,6 +171,30 @@ export const ADMIN_NAV: NavSection[] = [
         href: "/admin/lms/settings",
         icon: "SlidersHorizontal",
         adminOnly: true,
+      },
+    ],
+  },
+  {
+    labelKey: "sectionRecorded",
+    items: [
+      {
+        titleKey: "recordedCourses",
+        href: "/admin/recorded-courses",
+        icon: "PlayCircle",
+        requiredPermissions: ["recorded.courses.view"],
+        yieldsToSiblings: true,
+      },
+      {
+        titleKey: "recordedSales",
+        href: "/admin/recorded-courses/sales",
+        icon: "Coins",
+        requiredPermissions: ["recorded.orders.view"],
+      },
+      {
+        titleKey: "recordedCertificates",
+        href: "/admin/recorded-courses/certificates",
+        icon: "Award",
+        requiredPermissions: ["recorded.access.manage"],
       },
     ],
   },
@@ -477,6 +503,11 @@ export const STUDENT_NAV: NavSection[] = [
         titleKey: "myCourses",
         href: "/student/courses",
         icon: "GraduationCap",
+      },
+      {
+        titleKey: "recordedCourses",
+        href: "/student/recorded-courses",
+        icon: "PlayCircle",
       },
       {
         titleKey: "assignments",

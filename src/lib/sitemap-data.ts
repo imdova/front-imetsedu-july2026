@@ -1,4 +1,5 @@
 import { dal } from "@/lib/dal";
+import { listCourses as listRecordedCourses } from "@/lib/dal/recorded";
 import { localeUrl } from "@/lib/seo";
 import { listGeoCoursePages, geoCoursePath } from "@/features/marketing/lib/geo-course-pages";
 import { listComparisonPages, comparisonPath } from "@/features/marketing/lib/comparison-pages";
@@ -193,6 +194,13 @@ export async function collectSitemapRows(): Promise<{
   }));
 
   if (catsRes?.ok) for (const c of catsRes.data) pages.push({ path: `/category/${c.slug || c.id}` });
+
+  // Recorded courses: nothing is submitted until one is published.
+  const recordedRes = await listRecordedCourses().catch(() => null);
+  if (recordedRes?.ok && recordedRes.data.length) {
+    pages.push({ path: "/recorded-courses" });
+    for (const c of recordedRes.data) courses.push({ path: `/recorded-courses/${c.slug}` });
+  }
 
   /*
    * `/instructors` is in STATIC_PATHS, so the index is always submitted. Only
