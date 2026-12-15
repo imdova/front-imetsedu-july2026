@@ -1,19 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, Loader2, ShieldCheck, User, Mail, Phone, Stethoscope } from "lucide-react";
-import { toast } from "sonner";
+import { ShieldCheck, User, Mail, Phone, Stethoscope } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { dal } from "@/lib/dal";
 import { postWebhook } from "@/lib/webhook";
-import { fbLeadContext, fireBrowserLead } from "@/lib/meta-events";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useResetOnChange } from "@/hooks/use-reset-on-change";
+import { FormField, LeadSubmitButton, LeadSuccessCard } from "@/features/marketing/components/lead-form-parts";
+import { EMAIL_RE, digitsOnly as digits, useLeadCapture } from "@/features/marketing/lib/use-lead-capture";
 
 const COUNTRY_CODES = [
   { code: "+20", iso: "eg", name: "Egypt" },
@@ -49,9 +46,6 @@ const detectDialCode = (): string | null => {
 
 const SPECIALITIES = ["Doctors", "Dentist", "Pharmacist", "Nurse", "Others"];
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const digits = (s: string) => s.replace(/\D/g, "");
-
 /** Real country flag (flagcdn) — renders consistently across OSes, unlike emoji flags. */
 function Flag({ iso }: { iso: string }) {
   return (
@@ -82,14 +76,11 @@ export function SimpleLeadForm({ path, courseName, webhookUrl }: { path: string;
   const [touched, setTouched] = React.useState<Record<FieldKey, boolean>>({
     name: false, email: false, whatsapp: false, speciality: false,
   });
-  const [submitting, setSubmitting] = React.useState(false);
   const [done, setDone] = React.useState(false);
+  // Records the landing view on mount and handles capture + conversion tracking.
+  const { submitting, submit: capture } = useLeadCapture(path);
 
-  // Track the landing view + auto-detect the visitor's country code (smart default).
-  React.useEffect(() => {
-    dal.landing.trackLanding(path, "view").catch(() => {});
-  }, [path]);
-
+  // Auto-detect the visitor's country code (smart default).
   // null on the server and the first client render, so the markup still matches;
   // the browser's own locale is only readable after that.
   const detectedCode = React.useSyncExternalStore(subscribeNever, detectDialCode, noDialCode);
@@ -121,40 +112,29 @@ export function SimpleLeadForm({ path, courseName, webhookUrl }: { path: string;
       setTouched({ name: true, email: true, whatsapp: true, speciality: true });
       return;
     }
-    setSubmitting(true);
     const whatsapp = form.whatsapp.trim() ? `${form.code} ${digits(form.whatsapp)}` : "";
-    const fb = fbLeadContext();
-    const res = await dal.landing.captureLead({
-      name: form.name.trim(), email: form.email.trim(), whatsapp,
-      profession: form.speciality, interest: courseName, path, ...fb,
-    });
-    setSubmitting(false);
-    if (res.ok) {
-      setDone(true);
-      dal.landing.trackLanding(path, "click").catch(() => {});
-      fireBrowserLead(fb.eventId, { content_name: courseName });
-      if (webhookUrl) {
-        postWebhook(webhookUrl, {
-          name: form.name.trim(), email: form.email.trim(), whatsapp,
-          speciality: form.speciality, interest: courseName, path, source: "landing-form",
-        });
-      }
-    } else {
-      toast.error(res.error);
+    const ok = await capture(
+      {
+        name: form.name.trim(), email: form.email.trim(), whatsapp,
+        profession: form.speciality, interest: courseName,
+      },
+      courseName,
+    );
+    if (!ok) return;
+    setDone(true);
+    if (webhookUrl) {
+      postWebhook(webhookUrl, {
+        name: form.name.trim(), email: form.email.trim(), whatsapp,
+        speciality: form.speciality, interest: courseName, path, source: "landing-form",
+      });
     }
   };
 
   if (done) {
     return (
-      <Card className="border-success/30 bg-success/5">
-        <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
-          <CheckCircle2 className="size-12 text-success" />
-          <h3 className="text-xl font-semibold">Thanks, {form.name.trim().split(" ")[0]}!</h3>
-          <p className="max-w-sm text-sm text-muted-foreground">
-            An admissions advisor will reach out{form.whatsapp ? " on WhatsApp" : " by email"} within 24 hours to confirm your seat.
-          </p>
-        </CardContent>
-      </Card>
+      <LeadSuccessCard title={<>Thanks, {form.name.trim().split(" ")[0]}!</>}>
+        An admissions advisor will reach out{form.whatsapp ? " on WhatsApp" : " by email"} within 24 hours to confirm your seat.
+      </LeadSuccessCard>
     );
   }
 
@@ -162,7 +142,7 @@ export function SimpleLeadForm({ path, courseName, webhookUrl }: { path: string;
     <Card className="shadow-lg shadow-primary/5">
       <CardContent className="py-6">
         <form onSubmit={submit} className="grid gap-4" dir="ltr" noValidate>
-          <Field label="Full name" required error={errors.name}>
+          <FormField label="Full name" required error={errors.name}>
             <InputIcon icon={User}>
               <Input
                 className="pl-9"
@@ -174,9 +154,9 @@ export function SimpleLeadForm({ path, courseName, webhookUrl }: { path: string;
                 autoComplete="name"
               />
             </InputIcon>
-          </Field>
+          </FormField>
 
-          <Field label="Email" required error={errors.email}>
+          <FormField label="Email" required error={errors.email}>
             <InputIcon icon={Mail}>
               <Input
                 className="pl-9"
@@ -189,9 +169,9 @@ export function SimpleLeadForm({ path, courseName, webhookUrl }: { path: string;
                 autoComplete="email"
               />
             </InputIcon>
-          </Field>
+          </FormField>
 
-          <Field label="WhatsApp" required error={errors.whatsapp} hint="We'll send your study plan here.">
+          <FormField label="WhatsApp" required error={errors.whatsapp} hint="We'll send your study plan here.">
             <div className="flex gap-2">
               <Select value={form.code} onValueChange={(v) => set("code", v)}>
                 <SelectTrigger className="w-28 shrink-0"><SelectValue /></SelectTrigger>
@@ -219,9 +199,9 @@ export function SimpleLeadForm({ path, courseName, webhookUrl }: { path: string;
                 />
               </InputIcon>
             </div>
-          </Field>
+          </FormField>
 
-          <Field label="Speciality">
+          <FormField label="Speciality">
             <Select value={form.speciality} onValueChange={(v) => set("speciality", v)}>
               <SelectTrigger>
                 <span className="flex items-center gap-2">
@@ -233,12 +213,11 @@ export function SimpleLeadForm({ path, courseName, webhookUrl }: { path: string;
                 {SPECIALITIES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
               </SelectContent>
             </Select>
-          </Field>
+          </FormField>
 
-          <Button type="submit" size="lg" className="mt-1 w-full gap-1.5" disabled={submitting}>
-            {submitting && <Loader2 className="size-4 animate-spin" />}
-            {submitting ? "Submitting…" : "Book my seat - Now"}
-          </Button>
+          <LeadSubmitButton size="lg" pending={submitting} pendingLabel="Submitting…">
+            Book my seat - Now
+          </LeadSubmitButton>
           <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
             <ShieldCheck className="size-3.5" /> No payment required. We&apos;ll never share your details.
           </p>
@@ -259,30 +238,6 @@ function InputIcon({
     <div className={cn("relative", className)}>
       <Icon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
       {children}
-    </div>
-  );
-}
-
-function Field({
-  label, required, error, hint, children,
-}: {
-  label: string;
-  required?: boolean;
-  error?: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <Label className="text-xs font-medium text-muted-foreground">
-        {label}{required && <span className="text-destructive"> *</span>}
-      </Label>
-      {children}
-      {error ? (
-        <p className="text-xs font-medium text-destructive">{error}</p>
-      ) : hint ? (
-        <p className="text-xs text-muted-foreground/80">{hint}</p>
-      ) : null}
     </div>
   );
 }

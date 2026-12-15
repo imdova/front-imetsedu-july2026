@@ -1,16 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
-import { toast } from "sonner";
+import { ShieldCheck } from "lucide-react";
 
-import { dal } from "@/lib/dal";
-import { fbLeadContext, fireBrowserLead } from "@/lib/meta-events";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FormField, LeadSubmitButton, LeadSuccessCard } from "@/features/marketing/components/lead-form-parts";
+import { useLeadCapture } from "@/features/marketing/lib/use-lead-capture";
 
 type Lang = "en" | "ar";
 
@@ -53,44 +50,27 @@ const DICT = {
 export function CourseApplyForm({ path, courseName, lang = "en" }: { path: string; courseName: string; lang?: Lang }) {
   const t = DICT[lang];
   const [form, setForm] = React.useState({ name: "", email: "", whatsapp: "", profession: "", license: "", region: "" });
-  const [submitting, setSubmitting] = React.useState(false);
   const [done, setDone] = React.useState(false);
-
-  React.useEffect(() => { dal.landing.trackLanding(path, "view").catch(() => {}); }, [path]);
+  const { submitting, submit: capture } = useLeadCapture(path);
 
   const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim() || !form.email.trim()) return;
-    setSubmitting(true);
     const interest = [courseName, form.license].filter(Boolean).join(" — ");
-    const fb = fbLeadContext();
-    const res = await dal.landing.captureLead({
-      name: form.name, email: form.email, whatsapp: form.whatsapp,
-      profession: form.profession, interest, region: form.region, path, ...fb,
-    });
-    setSubmitting(false);
-    if (res.ok) {
-      setDone(true);
-      dal.landing.trackLanding(path, "click").catch(() => {});
-      // Browser-side Lead with the same eventId → Meta dedups vs. the server CAPI event.
-      fireBrowserLead(fb.eventId, { content_name: courseName });
-    } else {
-      toast.error(res.error);
-    }
+    const ok = await capture(
+      {
+        name: form.name, email: form.email, whatsapp: form.whatsapp,
+        profession: form.profession, interest, region: form.region,
+      },
+      courseName,
+    );
+    if (ok) setDone(true);
   };
 
   if (done) {
-    return (
-      <Card className="border-success/30 bg-success/5">
-        <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
-          <CheckCircle2 className="size-12 text-success" />
-          <h3 className="text-xl font-semibold">{t.successTitle}</h3>
-          <p className="max-w-sm text-sm text-muted-foreground">{t.successBody(form.name.split(" ")[0], !!form.whatsapp)}</p>
-        </CardContent>
-      </Card>
-    );
+    return <LeadSuccessCard title={t.successTitle}>{t.successBody(form.name.split(" ")[0], !!form.whatsapp)}</LeadSuccessCard>;
   }
 
   return (
@@ -98,45 +78,35 @@ export function CourseApplyForm({ path, courseName, lang = "en" }: { path: strin
       <CardContent className="py-6">
         <form onSubmit={submit} className="grid gap-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t.name} required><Input value={form.name} onChange={(e) => set("name", e.target.value)} required placeholder={t.namePh} /></Field>
-            <Field label={t.email} required><Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} required placeholder="you@email.com" /></Field>
+            <FormField label={t.name} required><Input value={form.name} onChange={(e) => set("name", e.target.value)} required placeholder={t.namePh} /></FormField>
+            <FormField label={t.email} required><Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} required placeholder="you@email.com" /></FormField>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t.whatsapp}><Input value={form.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} placeholder="+966 5x xxx xxxx" /></Field>
-            <Field label={t.profession}>
+            <FormField label={t.whatsapp}><Input value={form.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} placeholder="+966 5x xxx xxxx" /></FormField>
+            <FormField label={t.profession}>
               <Select value={form.profession} onValueChange={(v) => set("profession", v)}>
                 <SelectTrigger><SelectValue placeholder={t.select} /></SelectTrigger>
                 <SelectContent>{t.professions.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
               </Select>
-            </Field>
+            </FormField>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t.license}>
+            <FormField label={t.license}>
               <Select value={form.license} onValueChange={(v) => set("license", v)}>
                 <SelectTrigger><SelectValue placeholder={t.licensePh} /></SelectTrigger>
                 <SelectContent>{t.licenses.map((l) => <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>)}</SelectContent>
               </Select>
-            </Field>
-            <Field label={t.region}><Input value={form.region} onChange={(e) => set("region", e.target.value)} placeholder={t.regionPh} /></Field>
+            </FormField>
+            <FormField label={t.region}><Input value={form.region} onChange={(e) => set("region", e.target.value)} placeholder={t.regionPh} /></FormField>
           </div>
-          <Button type="submit" size="lg" className="mt-1 w-full gap-1.5" disabled={submitting || !form.name.trim() || !form.email.trim()}>
-            {submitting && <Loader2 className="size-4 animate-spin" />}
-            {submitting ? t.submitting : t.submit}
-          </Button>
+          <LeadSubmitButton size="lg" pending={submitting} pendingLabel={t.submitting} disabled={!form.name.trim() || !form.email.trim()}>
+            {t.submit}
+          </LeadSubmitButton>
           <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
             <ShieldCheck className="size-3.5" /> {t.note}
           </p>
         </form>
       </CardContent>
     </Card>
-  );
-}
-
-function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
-  return (
-    <div className="space-y-1.5">
-      <Label className="text-xs font-medium text-muted-foreground">{label}{required && <span className="text-destructive"> *</span>}</Label>
-      {children}
-    </div>
   );
 }

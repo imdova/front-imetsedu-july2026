@@ -137,7 +137,7 @@ export default async function StyleGuidePage({ params }: { params: Promise<{ loc
           <div className="flex flex-wrap items-center gap-3">
             <span className="w-24 font-mono text-xs text-muted-foreground">loading</span>
             <Button disabled>
-              <Spinner label="Saving" /> Saving
+              <Spinner label={null} /> Saving
             </Button>
             <Button variant="outline" size="icon" aria-label="Add">
               <PlusIcon />
