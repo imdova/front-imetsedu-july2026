@@ -19,6 +19,13 @@ const badgeVariants = cva(
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
+        // Status variants. Text is the token mixed toward the foreground so it
+        // stays readable (WCAG AA) at this size in both light and dark mode.
+        success:
+          "bg-success/12 text-[color-mix(in_oklch,var(--success)_55%,var(--foreground))]",
+        warning:
+          "bg-warning/18 text-[color-mix(in_oklch,var(--warning)_45%,var(--foreground))]",
+        info: "bg-info/12 text-[color-mix(in_oklch,var(--info)_55%,var(--foreground))]",
       },
     },
     defaultVariants: {

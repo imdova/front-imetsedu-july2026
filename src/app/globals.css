@@ -46,6 +46,17 @@
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+
+  /* Marketing / campaign brand (navy + gold) — see the "Brand" block in :root */
+  --color-brand-blue: var(--brand-blue);
+  --color-brand-navy: var(--brand-navy);
+  --color-brand-navy-deep: var(--brand-navy-deep);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-gold: var(--brand-gold);
+  --color-brand-gold-dark: var(--brand-gold-dark);
+  --color-whatsapp: var(--whatsapp);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -116,6 +127,22 @@
   --success-foreground: oklch(0.985 0.01 152.5);
   --warning: oklch(0.76 0.15 70);
   --warning-foreground: oklch(0.3 0.07 70);
+  --info: oklch(0.55 0.17 245);
+  --info-foreground: oklch(0.985 0.005 245);
+
+  /*
+   * Brand — the navy + gold identity of the public marketing site and landing pages.
+   * These hold the exact hex values that were hard-coded across ~800 places
+   * (e.g. text-[#0a2f7a], bg-[#f4c430]), so `text-brand-navy` / `bg-brand-gold`
+   * render identically. Not remapped in .dark: marketing surfaces are light-only.
+   */
+  --brand-blue: #0b3fa8;
+  --brand-navy: #0a2f7a;
+  --brand-navy-deep: #051a4a;
+  --brand-ink: #0b2545;
+  --brand-gold: #f4c430;
+  --brand-gold-dark: #b8860b;
+  --whatsapp: #25d366;
 
   --border: oklch(0.918 0.01 256);
   --input: oklch(0.918 0.01 256);
@@ -164,6 +191,8 @@
   --success-foreground: oklch(0.18 0.04 152.5);
   --warning: oklch(0.8 0.15 75.5);
   --warning-foreground: oklch(0.24 0.06 75.5);
+  --info: oklch(0.72 0.14 245);
+  --info-foreground: oklch(0.18 0.04 245);
 
   --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 13%);
