@@ -134,9 +134,6 @@ export default async function CphCloneePage({ params }: { params: Promise<{ loca
       <section className="border-b border-slate-200 bg-gradient-to-b from-slate-50 to-white">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:py-16 lg:px-8">
           <div className="space-y-5">
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#B8860B]/10 px-3 py-1 text-xs font-semibold text-[#8a6508]">
-              <CalendarDays className="size-3.5" /> الدفعة القادمة تبدأ ١٥ يونيو ٢٠٢٦ · المقاعد المتاحة 7 من 30
-            </span>
             <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-[#0b2545] sm:text-4xl lg:text-[2.75rem] lg:leading-tight">
               احصل على شهادة <span className="text-[#B8860B]">CPHQ الأمريكية</span> وابدأ مسيرتك في الجودة الصحية بثقة
             </h1>
