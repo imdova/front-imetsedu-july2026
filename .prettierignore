@@ -1,0 +1,8 @@
+.next
+node_modules
+public
+messages
+business-documents
+e2e/.out
+package-lock.json
+src/features/marketing/content
