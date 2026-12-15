@@ -216,11 +216,14 @@ Tick items as they land so a new session can resume here. Every step = small com
 - [ ] Not covered yet: checkout/payment flow (needs a payment-provider test mode — will be added with Phase 4 pages that touch it), logged-in admin/student journeys (need a seeded test account on a non-production backend)
 
 ### Phase 3 — Design system
-- [ ] `design/tokens.css` (split from `globals.css`, no visual change)
-- [ ] Marketing palette as tokens
-- [ ] Button/Input/Card/Badge/Dialog/Table: variants + states, then Alert, Spinner, EmptyState
-- [ ] Patterns: Section, Container, PageHero, CtaBand, FaqList, PricingCard, ReviewCard, LeadForm
-- [ ] Style-guide page (noindex) in LTR + RTL
+- [x] Marketing palette as tokens: `--brand-blue/navy/navy-deep/ink/gold/gold-dark`, `--whatsapp` (exact current hex; verified rendering identical). Kept in `globals.css` rather than a split `design/tokens.css`: the file is ~330 lines and a split adds an import indirection for no gain.
+- [x] `--info` token (it was referenced by 5 files but never defined). **Visible side effect, deliberate:** admin `KpiCard intent="info"` (~20 cards), the blog "info" callout (the default callout variant) and the blog "info" category colour used to render uncoloured and now render blue as designed.
+- [x] Existing Button/Input/Card/Badge/Skeleton already have variants and states; added Badge `success`/`warning`/`info` (6.3–8.0:1 contrast), plus new `Spinner`, `Alert`, `EmptyState`.
+- [x] Layout/pattern: `Container`, `Section`, `SectionHeading`, `FaqList` (JSON-LD generated from the same items it renders).
+- [x] Style guide at `/style-guide` and `/ar/style-guide`: noindex,nofollow, disallowed in robots.txt (both locales), not in the sitemap. Checked locally in LTR and RTL.
+- [ ] Not built, by design: `PageHero`, `CtaBand`, `PricingCard`, `ReviewCard`, `LeadForm`. They are extracted in Phase 4 from the real pages they come from (4.1 LeadForm, 4.2 landing template), because designing them in the abstract is how unused components get made.
+- [ ] Known a11y gap left alone: the existing `Badge` `destructive` variant is 4.0:1 (needs 4.5:1). Fixing it changes every red badge in the admin, so it needs a go-ahead.
+- [ ] Nothing migrated to the new components yet: no existing page uses them. Migration happens page by page in Phase 4, with the screenshot diff as the gate.
 
 ### Phase 4 — Architecture and clean code (one page/area at a time, verify each)
 - [ ] 4.1 LeadForm consolidation (8 forms → 1)
