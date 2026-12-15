@@ -20,17 +20,24 @@ import { LandingHeroVideo } from "@/features/marketing/components/landing-hero-v
  * its OWN route + bespoke `content` (copy, agenda, audience, FAQ, speaker role);
  * this component only carries the funnel chrome + generic IMETS-level social
  * proof that is genuinely the same across courses. Same design/layout/funnel as
- * the original /lp/free-lecture-cphq-arab.
+ * the original /lp/free-lecture-cphq-arab. The Egyptian-dialect CPHQ page uses it
+ * too, via `dialect: "egyptian"`.
  */
 export interface ArabLandingContent {
   /** Tracking + form config */
   path: string;
   courseName: string;
-  countdownKey: string;
+  /** localStorage key of the registration countdown (component default when omitted). */
+  countdownKey?: string;
   whatsappNumber: string;
-  thankYouPath: string;
+  /** Defaults to the form's own thank-you page when omitted. */
+  thankYouPath?: string;
+  /** Fixed wording/layout of the page; Modern Standard Arabic unless stated. */
+  dialect?: keyof typeof CHROME;
   /** Speaker portrait (role-labelled, not name-labelled). */
   portrait: string;
+  /** Defaults to `speakerRole`. */
+  portraitAlt?: string;
 
   /** Hero */
   heroTitle: ReactNode;            // full styled <h1> content
@@ -77,7 +84,9 @@ export interface ArabLandingContent {
   speakerFaculty: string;          // portrait caption bottom
   speakerTitle: string;
   speakerBio: string;
-  speakerTrainedLine: string;
+  speakerTrainedLine?: string;
+  /** Label under the "5,000+" speaker stat. */
+  speakerStudentsLabel?: string;
   speakerPoints: string[];
 
   /** Testimonials (site's first-name + city style) */
@@ -140,14 +149,45 @@ const DEFAULT_LAST_COHORT = [
   { value: "312", label: "حضروا المحاضرة", icon: Users },
   { value: "94", label: "التحقوا بالبرنامج", icon: GraduationCap },
 ];
-const SPEAKER_CHIPS = [
-  { icon: PlayCircle, t: "شرح تطبيقي" },
-  { icon: MessageCircle, t: "بالعربية" },
-  { icon: Clock3, t: "90 دقيقة مركّزة" },
-];
+/** Strings and switches that differ between the two Arabic variants, not between courses. */
+const CHROME = {
+  msa: {
+    badge: "محاضرة مجانية عبر الإنترنت",
+    formNote: "خطوتان فقط — ويصلك رابط الحضور على البريد والواتساب",
+    formRegion: { region: "Arab", defaultCode: "+966" },
+    cohortTitle: "🔥 نتائج آخر محاضرة مجانية",
+    spokenIn: "بالعربية",
+    testimonialsTitle: "أشخاص بدأوا من المحاضرة نفسها",
+    faqTitle: "هل لديك سؤال؟",
+    /** Final CTA: social proof under the button, followed by the privacy line. */
+    proofBeforeCountdown: false,
+  },
+  egyptian: {
+    badge: "محاضرة مجانية أونلاين",
+    formNote: "خطوتان فقط — ويوصلك رابط الحضور على الإيميل والواتساب",
+    formRegion: {},
+    cohortTitle: "🔥 نتائج آخر محاضرة · In the last session",
+    spokenIn: "بالعربي",
+    testimonialsTitle: "ناس بدأت من نفس المحاضرة",
+    faqTitle: "أي حاجة في بالك؟",
+    proofBeforeCountdown: true,
+  },
+};
 
 export function FreeLectureArabLanding({ content: c }: { content: ArabLandingContent }) {
   const lastCohort = c.lastCohort ?? DEFAULT_LAST_COHORT;
+  const chrome = CHROME[c.dialect ?? "msa"];
+  const speakerChips = [
+    { icon: PlayCircle, t: "شرح تطبيقي" },
+    { icon: MessageCircle, t: chrome.spokenIn },
+    { icon: Clock3, t: "90 دقيقة مركّزة" },
+  ];
+  const finalProof = (
+    <div className={cn("flex flex-col items-center gap-1.5", !chrome.proofBeforeCountdown && "pt-1")}>
+      <span className="flex text-[#f4c430]">{Array.from({ length: 5 }).map((_, i) => <Star key={i} className="size-5 fill-current" />)}</span>
+      <span className="text-sm font-semibold">{c.finalMicroProof ?? "انضم إلى أكثر من 17,000 متخصص صحي بدأوا رحلتهم مع IMETS"}</span>
+    </div>
+  );
   return (
     <div dir="rtl" className="bg-background text-foreground">
       <CphqAnalytics contentName={c.courseName} />
@@ -159,7 +199,7 @@ export function FreeLectureArabLanding({ content: c }: { content: ArabLandingCon
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 lg:grid-cols-[1.1fr_0.9fr] lg:py-16">
           <div className="space-y-5">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold text-white">
-              <Sparkles className="size-3.5" /> 🎓 محاضرة مجانية عبر الإنترنت · Live Session
+              <Sparkles className="size-3.5" /> 🎓 {chrome.badge} · Live Session
             </span>
             <h1 className="text-2xl font-extrabold leading-snug sm:text-[1.75rem] lg:text-[2rem]">{c.heroTitle}</h1>
             <p className="text-base font-medium text-white/90">{c.heroLead}</p>
@@ -196,14 +236,13 @@ export function FreeLectureArabLanding({ content: c }: { content: ArabLandingCon
             <div className="rounded-2xl border border-border/70 bg-card p-1 text-foreground shadow-xl shadow-primary/5">
               <div className="rounded-xl bg-gradient-to-b from-primary/[0.05] to-transparent p-4 sm:p-5">
                 <p className="mb-1 text-center text-base font-bold text-primary">احجز مقعدي المجاني الآن</p>
-                <p className="mb-4 text-center text-xs text-muted-foreground">خطوتان فقط — ويصلك رابط الحضور على البريد والواتساب</p>
+                <p className="mb-4 text-center text-xs text-muted-foreground">{chrome.formNote}</p>
                 <CphqLectureForm
                   path={c.path}
                   courseName={c.courseName}
                   whatsappNumber={c.whatsappNumber}
                   thankYouPath={c.thankYouPath}
-                  region="Arab"
-                  defaultCode="+966"
+                  {...chrome.formRegion}
                 />
               </div>
             </div>
@@ -252,7 +291,7 @@ export function FreeLectureArabLanding({ content: c }: { content: ArabLandingCon
       <section className="py-12">
         <div className="mx-auto max-w-4xl px-4">
           <div className="rounded-2xl border border-[#f4c430]/40 bg-[#f4c430]/[0.06] p-6">
-            <p className="mb-5 text-center text-base font-extrabold text-[#8a6d00]">🔥 نتائج آخر محاضرة مجانية</p>
+            <p className="mb-5 text-center text-base font-extrabold text-[#8a6d00]">{chrome.cohortTitle}</p>
             <div className="grid grid-cols-3 gap-3">
               {lastCohort.map((cc, i) => (
                 <div key={cc.label} className="relative text-center">
@@ -362,7 +401,7 @@ export function FreeLectureArabLanding({ content: c }: { content: ArabLandingCon
           <div className="grid items-center gap-8 lg:grid-cols-[290px_1fr]">
             <div className="mx-auto w-full max-w-[280px]">
               <div className="relative aspect-[4/5] overflow-hidden rounded-3xl border border-white/15 shadow-2xl">
-                <Image src={c.portrait} alt={c.speakerRole} fill sizes="280px" loading="lazy" className="object-cover object-top" />
+                <Image src={c.portrait} alt={c.portraitAlt ?? c.speakerRole} fill sizes="280px" loading="lazy" className="object-cover object-top" />
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-3 pt-8 text-center">
                   <div className="text-sm font-bold text-white">{c.speakerRole}</div>
                   <div className="text-xs text-white/75">{c.speakerFaculty}</div>
@@ -373,9 +412,11 @@ export function FreeLectureArabLanding({ content: c }: { content: ArabLandingCon
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f4c430] px-3 py-1 text-xs font-bold text-[#0a1424]"><BadgeCheck className="size-3.5" /> {c.speakerBadge}</span>
               <h2 className="text-2xl font-extrabold sm:text-3xl">{c.speakerTitle}</h2>
               <p className="leading-relaxed text-white/85">{c.speakerBio}</p>
-              <p className="flex items-center gap-2 rounded-xl border border-[#f4c430]/40 bg-[#f4c430]/10 px-4 py-2.5 text-sm font-bold text-white">
-                <Users className="size-4 shrink-0 text-[#f4c430]" /> {c.speakerTrainedLine}
-              </p>
+              {c.speakerTrainedLine && (
+                <p className="flex items-center gap-2 rounded-xl border border-[#f4c430]/40 bg-[#f4c430]/10 px-4 py-2.5 text-sm font-bold text-white">
+                  <Users className="size-4 shrink-0 text-[#f4c430]" /> {c.speakerTrainedLine}
+                </p>
+              )}
               <ul className="grid gap-2 sm:grid-cols-2">
                 {c.speakerPoints.map((p) => (
                   <li key={p} className="flex items-start gap-2 text-sm"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[#f4c430]" /> {p}</li>
@@ -383,11 +424,11 @@ export function FreeLectureArabLanding({ content: c }: { content: ArabLandingCon
               </ul>
               <div className="flex flex-wrap gap-3 pt-1">
                 <SpeakerStat value="12+" label="سنوات خبرة" />
-                <SpeakerStat value="5,000+" label="متدرب" />
+                <SpeakerStat value="5,000+" label={c.speakerStudentsLabel ?? "متدرب"} />
                 <SpeakerStat value="4.9★" label="تقييم" />
               </div>
               <div className="flex flex-wrap items-center gap-4 pt-1">
-                {SPEAKER_CHIPS.map((x) => (
+                {speakerChips.map((x) => (
                   <span key={x.t} className="inline-flex items-center gap-1.5 text-xs text-white/80"><x.icon className="size-4 text-[#f4c430]" /> {x.t}</span>
                 ))}
               </div>
@@ -400,7 +441,7 @@ export function FreeLectureArabLanding({ content: c }: { content: ArabLandingCon
       {/* ── 7 · Testimonials ── */}
       <section className="bg-muted/30 py-14">
         <div className="mx-auto max-w-6xl px-4">
-          <Heading eyebrow="آراء المتدربين" title="أشخاص بدأوا من المحاضرة نفسها" />
+          <Heading eyebrow="آراء المتدربين" title={chrome.testimonialsTitle} />
           <div className="mt-8 grid gap-4 lg:grid-cols-3">
             {c.testimonials.map((t) => (
               <Card key={t.name} className="border-border/70">
@@ -422,7 +463,7 @@ export function FreeLectureArabLanding({ content: c }: { content: ArabLandingCon
       </section>
 
       {/* ── 8 · FAQ ── */}
-      <Section eyebrow="أسئلة متكررة" title="هل لديك سؤال؟">
+      <Section eyebrow="أسئلة متكررة" title={chrome.faqTitle}>
         <div className="mx-auto max-w-3xl space-y-3">
           {c.faqs.map((f) => (
             <details key={f.q} className="group rounded-xl border border-border/70 bg-card p-4">
@@ -440,17 +481,17 @@ export function FreeLectureArabLanding({ content: c }: { content: ArabLandingCon
         <div className="mx-auto max-w-2xl space-y-5 px-4">
           <h2 className="text-2xl font-extrabold sm:text-3xl">{c.finalTitle}</h2>
           <p className="text-sm opacity-90 sm:text-base">{c.finalSub}</p>
+          {chrome.proofBeforeCountdown && finalProof}
           <div className="flex justify-center"><RegistrationCountdown storageKey={c.countdownKey} /></div>
           <Button asChild size="lg" variant="secondary" className="gap-2 bg-[#f4c430] text-[#0a1424] hover:bg-[#f4c430]/90">
             <a href="#register">{c.finalCtaLabel} <ArrowLeft className="size-4" /></a>
           </Button>
-          <div className="flex flex-col items-center gap-1.5 pt-1">
-            <span className="flex text-[#f4c430]">{Array.from({ length: 5 }).map((_, i) => <Star key={i} className="size-5 fill-current" />)}</span>
-            <span className="text-sm font-semibold">{c.finalMicroProof ?? "انضم إلى أكثر من 17,000 متخصص صحي بدأوا رحلتهم مع IMETS"}</span>
-          </div>
-          <p className="inline-flex items-center justify-center gap-1.5 text-xs text-white/80">
-            🔒 بياناتك آمنة ولن تتم مشاركتها مع أي جهة.
-          </p>
+          {!chrome.proofBeforeCountdown && finalProof}
+          {!chrome.proofBeforeCountdown && (
+            <p className="inline-flex items-center justify-center gap-1.5 text-xs text-white/80">
+              🔒 بياناتك آمنة ولن تتم مشاركتها مع أي جهة.
+            </p>
+          )}
         </div>
       </section>
 
