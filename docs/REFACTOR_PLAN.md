@@ -1,6 +1,6 @@
 # IMETS refactor plan
 
-Status: **Phase 1 (audit) complete — waiting for owner approval.** No source code has been changed.
+Status: **Phases 1–3 done; Phase 4 in progress** on branch `refactor/foundation`. Nothing is pushed or deployed. The audit sections below describe the code as it was before the refactor.
 Branch: `refactor/foundation` (frontend). Backend work, if approved, gets its own branch in `back-metsedu-july2026`.
 Audit date: 2026-12-15. Every number below was measured from the repository on that date unless marked **not measured**.
 
