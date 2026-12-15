@@ -1,7 +1,7 @@
 /**
  * Full-page screenshots of the key pages at three widths.
  *
- *   node e2e/visual/capture.mjs <label> [baseUrl] [--landing-only] [--no-landing]
+ *   node e2e/visual/capture.mjs <label> [baseUrl] [--landing-only] [--no-landing] [--only=/blog,/]
  *
  * Output: e2e/.out/<label>/<viewport>/<page>.png  (git-ignored).
  *
@@ -55,11 +55,16 @@ async function discover() {
   return out;
 }
 
-const pages = [
+// --only=/blog,/ re-captures just those paths (e.g. to re-check one page after a cold image cache).
+const onlyFlag = [...flags].find((f) => f.startsWith("--only="));
+const only = onlyFlag ? onlyFlag.slice("--only=".length).split(",") : null;
+
+const allPages = [
   ...(flags.has("--landing-only") ? [] : KEY_PAGES),
   ...(flags.has("--no-landing") ? [] : LANDING_PAGES),
   ...(flags.has("--landing-only") ? [] : await discover()),
 ];
+const pages = only ? allPages.filter((p) => only.includes(p)) : allPages;
 
 const browser = await chromium.launch({ channel: "chrome" });
 let done = 0;
@@ -75,6 +80,10 @@ for (const vp of VIEWPORTS) {
     timezoneId: "UTC",
   });
   await context.clock.install({ time: FROZEN_TIME });
+  // Screenshots only read. Fail closed: abort any non-GET request (registered first = lowest priority).
+  await context.route("**/*", (r) =>
+    ["GET", "HEAD", "OPTIONS"].includes(r.request().method()) ? r.fallback() : r.abort("blockedbyclient"),
+  );
   for (const pattern of BLOCK) await context.route(pattern, (r) => r.abort());
   await context.route("**/landing/pages/track", (r) =>
     r.fulfill({ status: 201, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: '{"success":true}' }),
@@ -92,20 +101,32 @@ for (const vp of VIEWPORTS) {
           "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}" +
           "html,body{scroll-behavior:auto!important}",
       });
-      // Scroll once so lazy-loaded images are fetched, then return to the top.
-      await page.evaluate(async () => {
-        const step = Math.max(400, window.innerHeight / 2);
-        for (let y = 0; y < document.body.scrollHeight; y += step) {
-          window.scrollTo(0, y);
-          await new Promise((r) => setTimeout(r, 60));
-        }
-        window.scrollTo(0, 0);
-      });
-      await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
-      // A large lazy image can still be in flight after "network idle"; wait for every image to settle.
-      await page
-        .waitForFunction(() => Array.from(document.images).every((img) => img.complete), undefined, { timeout: 15_000 })
-        .catch(() => {});
+      // Scroll through the page so lazy-loaded images are fetched, then wait until every RENDERED image
+      // has real pixels. Up to three passes: "complete" alone is not enough, because an image the
+      // optimizer failed on is complete with width 0 and the site then swaps in the original file (a NEW,
+      // lazy element) several seconds later — which only loads if it is scrolled into view again.
+      for (let pass = 0; pass < 3; pass++) {
+        await page.evaluate(async () => {
+          const step = Math.max(400, window.innerHeight / 2);
+          for (let y = 0; y < document.body.scrollHeight; y += step) {
+            window.scrollTo(0, y);
+            await new Promise((r) => setTimeout(r, 60));
+          }
+        });
+        await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
+        const settled = await page
+          .waitForFunction(
+            () =>
+              Array.from(document.images)
+                .filter((img) => img.getClientRects().length > 0 && (img.currentSrc || img.src))
+                .every((img) => img.complete && img.naturalWidth > 0),
+            undefined,
+            { timeout: 20_000, polling: 500 },
+          )
+          .then(() => true)
+          .catch(() => false);
+        if (settled) break;
+      }
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.waitForFunction(() => window.scrollY === 0, undefined, { timeout: 5_000 });
       await page.waitForTimeout(150);

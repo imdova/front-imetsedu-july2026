@@ -11,17 +11,54 @@ const TRACKER_PATTERNS = [
   "**/*.analytics.google.com/**",
 ];
 
-export async function blockTrackers(page: Page) {
-  for (const pattern of TRACKER_PATTERNS) {
-    await page.route(pattern, (route) => route.abort());
-  }
-}
-
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "*",
   "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS",
 };
+
+/**
+ * The site's OWN backend write endpoints that fire as a side effect of just
+ * loading a landing page or submitting a lead form. They are answered locally so
+ * a test run never records a page view or creates a newsletter subscriber in
+ * the real database, even when E2E_BASE_URL points at production.
+ *   /landing/pages/track  – landing-page view / conversion counters
+ *   /landing/newsletter   – auto-subscribe that runs after every captured lead
+ * A spec can still override either with mockApi() to assert on the payload
+ * (the route registered last wins).
+ *
+ * Fail closed: any other non-GET request that a test has not deliberately
+ * mocked is aborted, so a future change that adds a new write on page load
+ * cannot silently start hitting production from the test suite. (Registered
+ * first = lowest priority, so every explicit mock below still takes precedence.)
+ */
+const APP_SIDE_EFFECT_PATTERNS = ["**/landing/pages/track", "**/landing/newsletter"];
+
+/**
+ * Call at the start of every test. Blocks third-party trackers (so a run cannot
+ * inflate real analytics) and stubs the app's own side-effect writes above.
+ */
+export async function blockTrackers(page: Page) {
+  await page.route("**/*", (route) => {
+    const method = route.request().method();
+    if (method === "GET" || method === "HEAD" || method === "OPTIONS") return route.fallback();
+    return route.abort("blockedbyclient");
+  });
+  for (const pattern of TRACKER_PATTERNS) {
+    await page.route(pattern, (route) => route.abort());
+  }
+  for (const pattern of APP_SIDE_EFFECT_PATTERNS) {
+    await page.route(pattern, (route) =>
+      route.request().method() === "OPTIONS"
+        ? route.fulfill({ status: 204, headers: CORS })
+        : route.fulfill({
+            status: 201,
+            headers: { ...CORS, "content-type": "application/json" },
+            body: JSON.stringify({ success: true }),
+          }),
+    );
+  }
+}
 
 /**
  * Answers a backend endpoint locally. The browser's CORS preflight is answered
