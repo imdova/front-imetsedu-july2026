@@ -232,7 +232,8 @@ Tick items as they land so a new session can resume here. Every step = small com
   - [x] Free-lecture pair: both now use `FreeLectureArabLanding` (already used by 9 course pages), which gained a `dialect` option and a few optional fields. Verified against live: server markup identical on all 11 free-lecture pages (`e2e/visual/dom-snapshot.mjs`), 33 screenshots within 0.008%, 20 lead-form tests pass.
   - [x] CPHQ offer: `/lp/mix/cphq` and `/arab/mix/cphq` were the same 375 lines; now one `CphqCourseOffer`. Verified in both locales: identical markup, same tracked path, screenshots within 0.006%.
   - [ ] `cphq2` / `quality-diploma` and the remaining landing pages.
-  - **Finding, content unchanged (live now):** both CPHQ offer pages still announce "next cohort starts 15 June 2026, 7 of 30 seats", a date six months past, and their graduation-project cards show the placeholder "اسم الطالب" (student name). Owner's call.
+  - [x] The outdated "next cohort starts 15 June 2026" line was removed from both CPHQ offer pages at the owner's request (on this branch; live until deployed). The `before-live` screenshots of these two pages now differ by design.
+  - **Finding, content unchanged (live now):** `/lp/mix/cphq2` and `/lp/mix/quality-diploma` announce a cohort starting 18 July 2026, also past; the graduation-project cards on the CPHQ offer pages show the placeholder "اسم الطالب" (student name). Owner's call.
   - **Finding, content unchanged:** the "results of the last free lecture" figures (430 registered / 312 attended / 94 enrolled) are identical on all 11 free-lecture pages, whatever the course. Part of the open decision in §9.
 - [ ] 4.3 Public pages: home, about, courses, course detail (split the 1,397-line page), blog, careers, contact
 - [ ] 4.4 `loading.tsx` / `error.tsx` / empty states for public + admin areas
