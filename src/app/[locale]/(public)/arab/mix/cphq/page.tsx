@@ -16,7 +16,6 @@ import { BrandImage } from "@/components/shared/brand-image";
 import { BRAND } from "@/constants/navigation";
 import { DiscountCountdown } from "@/features/marketing/components/discount-countdown";
 import { StudentVideoReviews, type StudentReviewVideo } from "@/features/marketing/components/student-video-reviews";
-import { StudentReviewCards } from "@/features/marketing/components/student-review-cards";
 import { WhatsAppFab } from "@/features/marketing/components/whatsapp-fab";
 import { dal } from "@/lib/dal";
 import { MasterCurriculumAccordion } from "@/features/marketing/components/master-curriculum-accordion";
@@ -261,8 +260,6 @@ export default async function CphCloneePage({ params }: { params: Promise<{ loca
       <div className="border-y border-slate-200 bg-slate-50">
         <StudentVideoReviews videos={STUDENT_VIDEOS} />
       </div>
-
-      <StudentReviewCards recommendPct={96} reviewCount={52} />
 
       {/* FAQ */}
       <section className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
