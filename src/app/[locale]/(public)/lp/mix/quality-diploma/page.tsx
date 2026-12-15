@@ -18,7 +18,6 @@ import { BRAND } from "@/constants/navigation";
 import { DiscountCountdown } from "@/features/marketing/components/discount-countdown";
 import { StudentVideoReviews, type StudentReviewVideo } from "@/features/marketing/components/student-video-reviews";
 import { StudentReviewCards } from "@/features/marketing/components/student-review-cards";
-import { GraduationProjects, type GraduationProject } from "@/features/marketing/components/graduation-projects";
 import { WhatsAppFab } from "@/features/marketing/components/whatsapp-fab";
 import { dal } from "@/lib/dal";
 import { MasterCurriculumAccordion } from "@/features/marketing/components/master-curriculum-accordion";
@@ -129,13 +128,6 @@ const STUDENT_VIDEOS: StudentReviewVideo[] = [
   { id: "ZxFvcJidtII", name: "مراجعة طالب IMETS", role: "تجربة حقيقية", orientation: "portrait" },
   { id: "vHWOcdf88y4", name: "مراجعة طالب IMETS", role: "تجربة حقيقية", orientation: "landscape" },
   { id: "aPdec-1kBnQ", name: "مراجعة طالب IMETS", role: "تجربة حقيقية", orientation: "landscape" },
-];
-
-// Student graduation projects. Replace ids/titles/names with the real ones.
-const GRADUATION_PROJECTS: GraduationProject[] = [
-  { id: "vHWOcdf88y4", title: "Reducing Hospital-Acquired Infections by 30%", student: "اسم الطالب", jobTitle: "Quality Specialist", orientation: "landscape" },
-  { id: "aPdec-1kBnQ", title: "Improving OR Turnaround Time with Lean", student: "اسم الطالب", jobTitle: "Quality Manager", orientation: "landscape" },
-  { id: "dP_Mdn8VJGQ", title: "Medication Safety Improvement Project", student: "اسم الطالب", jobTitle: "Senior Nurse", orientation: "portrait" },
 ];
 
 const FAQS = [
@@ -525,11 +517,6 @@ export default async function QualityDiplomaMixPage({ params }: { params: Promis
       </div>
 
       <StudentReviewCards recommendPct={96} reviewCount={52} />
-
-      {/* Graduation projects */}
-      <div className="border-t border-slate-200 bg-slate-50">
-        <GraduationProjects projects={GRADUATION_PROJECTS} />
-      </div>
 
       {/* FAQ */}
       <section className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
