@@ -170,9 +170,6 @@ export default async function Cphq2MixPage({ params }: { params: Promise<{ local
         <div className="pointer-events-none absolute -right-16 bottom-0 size-80 rounded-full bg-sky-400/20 blur-3xl" />
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:py-16 lg:px-8">
           <div className="space-y-5">
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#f4c430] px-3 py-1 text-xs font-bold text-[#051a4a] shadow">
-              <CalendarDays className="size-3.5" /> الدفعة القادمة تبدأ ١٨ يوليو ٢٠٢٦ · المقاعد المتاحة 7 من 30
-            </span>
             <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl lg:text-[2.75rem] lg:leading-tight">
               إزاي تدخل مجال الجودة وتبقي <span className="text-[#f4c430]">أخصائي جودة صحية معتمد دوليا</span>
             </h1>

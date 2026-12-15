@@ -197,9 +197,6 @@ export default async function QualityDiplomaMixPage({ params }: { params: Promis
         <div className="pointer-events-none absolute -right-16 bottom-0 size-80 rounded-full bg-sky-400/20 blur-3xl" />
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:py-16 lg:px-8">
           <div className="space-y-5">
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#f4c430] px-3 py-1 text-xs font-bold text-[#051a4a] shadow">
-              <CalendarDays className="size-3.5" /> الدفعة القادمة تبدأ ١٨ يوليو ٢٠٢٦ · المقاعد المتاحة 7 من 30
-            </span>
             <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl lg:text-[2.4rem] lg:leading-tight">
               جهّز نفسك لـ <span className="text-[#f4c430]">وظائف الجودة الصحية</span> في المستشفيات وابدأ مسارك بثقة
             </h1>
