@@ -233,7 +233,7 @@ Tick items as they land so a new session can resume here. Every step = small com
   - [x] CPHQ offer: `/lp/mix/cphq` and `/arab/mix/cphq` were the same 375 lines; now one `CphqCourseOffer`. Verified in both locales: identical markup, same tracked path, screenshots within 0.006%.
   - [ ] `cphq2` / `quality-diploma` and the remaining landing pages.
   - [x] The outdated "next cohort" line was removed from all four offer pages at the owner's request and **deployed from `master`** (`4561cdb`, 2026-12-16), then merged back here. The `before-live` screenshots of these pages are now out of date: re-capture before diffing them again.
-  - **Finding, content unchanged (live now):** the graduation-project cards on the CPHQ offer pages show the placeholder "اسم الطالب" (student name). Owner's call.
+  - [x] The placeholder graduation-projects section (student name "اسم الطالب") was removed from all four offer pages at the owner's request and **deployed from `master`** (`d5a4c8b`), then merged back here. `graduation-projects.tsx` is now unused and kept for real projects; do not treat it as dead code to delete under 4.9 without asking.
   - **Finding, content unchanged:** the "results of the last free lecture" figures (430 registered / 312 attended / 94 enrolled) are identical on all 11 free-lecture pages, whatever the course. Part of the open decision in §9.
 - [ ] 4.3 Public pages: home, about, courses, course detail (split the 1,397-line page), blog, careers, contact
 - [ ] 4.4 `loading.tsx` / `error.tsx` / empty states for public + admin areas
