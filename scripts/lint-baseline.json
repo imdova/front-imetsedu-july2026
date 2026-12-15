@@ -1,0 +1,10 @@
+{
+  "error:@typescript-eslint/no-explicit-any": 330,
+  "error:react-hooks/set-state-in-effect": 19,
+  "error:react-hooks/static-components": 1,
+  "warning:@next/next/no-img-element": 4,
+  "warning:@typescript-eslint/no-unused-expressions": 8,
+  "warning:@typescript-eslint/no-unused-vars": 70,
+  "warning:parse": 3,
+  "warning:react-hooks/incompatible-library": 2
+}

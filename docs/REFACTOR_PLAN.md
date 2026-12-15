@@ -1,0 +1,275 @@
+# IMETS refactor plan
+
+Status: **Phase 1 (audit) complete — waiting for owner approval.** No source code has been changed.
+Branch: `refactor/foundation` (frontend). Backend work, if approved, gets its own branch in `back-metsedu-july2026`.
+Audit date: 2026-12-15. Every number below was measured from the repository on that date unless marked **not measured**.
+
+---
+
+## 1. What the project is
+
+| | Frontend | Backend |
+|---|---|---|
+| Repo | `front-imetsedu-july2026` (`master`) | `back-metsedu-july2026` (`main`) |
+| Stack | Next.js 16.2.9 (App Router, webpack), React 19.2, Tailwind 4, shadcn/Radix, next-intl (en default / ar prefixed), Zustand, react-hook-form + zod, TanStack Table, Tiptap, dnd-kit | NestJS 10, Mongoose/MongoDB, Passport/JWT, Swagger, Jest |
+| Size | 1,155 TS/TSX files, 154,056 lines; 227 pages, 28 layouts, 13 route handlers | 523 TS files, 50,562 lines; ~50 feature modules |
+| Hosting | VPS 72.62.92.120 (pm2) | same VPS |
+
+**Decision: keep both frameworks.** Nothing found blocks the goals, so no migration is proposed.
+
+### Architecture as it is today (already decent — preserve)
+
+- UI → `@/lib/dal/*` → `@integration/services/*` (live API) or legacy `@/lib/db/*` mock. One `Result<T>` shape.
+- Component layers: `components/ui` (shadcn) → `components/shared` → `features/<domain>/components` → thin route files.
+- Design tokens already exist in `src/app/globals.css` (oklch, light/dark, radius, shadow scale, charts, sidebar).
+- Guard scripts already run in `prebuild`: geo-doorway guard, title-length test, i18n key generation; plus `check:alt`, `check:raw-keys`, `check:i18n`, `audit:seo`.
+- ISR with tag revalidation (`/api/revalidate`), image host allow-list, AVIF/WebP, security headers (HSTS, nosniff, referrer, permissions).
+- Auth/role gate in one place (`src/proxy.ts`), permission guard in `src/lib/permission-guard.ts`.
+
+These are the foundation; the refactor builds on them rather than replacing them.
+
+---
+
+## 2. Baseline
+
+| Check | Result |
+|---|---|
+| Frontend `tsc --noEmit` (strict) | **Pass, 0 errors** |
+| Frontend `eslint` | See §2.1 |
+| Frontend production build (`master`, 2026-12-15) | **Pass.** 681 s on this machine (slow: Jest was running at the same time). 499 pages generated; route table 75 SSG + 6 static + 59 dynamic (almost all admin). Prebuild guards passed (geo, titles 7/7 + 2 live-only skipped, i18n keys). |
+| Frontend tests (before Phase 2) | 2 Node test files + 6 check scripts. No component or end-to-end tests. |
+| Smoke tests (new, Phase 2) | **76 tests, all passing** against the live public site (desktop 1280 + mobile 375): 17 public pages, course detail, catalog, locale/RTL, sitemap/robots/301s/security headers, role gating, login error path, landing lead form (backend mocked — no real leads created). |
+| Backend tests | **4 suites, 20 tests, all passing** (`access`, `learning`, `region-pricing`, `orders.idempotency`). |
+| Client JavaScript | 471 chunks, **8,892 KB raw / 2,818 KB gzip** in total (all routes). Largest chunks (gzip): 136 KB, 76 KB, 61 KB, 59 KB, 58 KB (framework), 58 KB, 55 KB. Per-page first-load size is not reported by this Next/webpack build; it is read from Lighthouse instead. |
+| Lighthouse, live site, 2026-12-15 | See §2.2. |
+| Screenshots | 35 pages × 3 widths (375 / 768 / 1280) captured from production into `e2e/.out/before-live` (git-ignored, regenerate with `npm run e2e:capture`). |
+| Accessibility | Lighthouse accessibility 89–100 (§2.2). No manual audit yet. |
+| Secrets in tracked code | Pattern scan of the frontend working tree: **no matches**. `.env*` is git-ignored and untracked; backend tracks only `.env.example`. **Git history was not scanned.** |
+
+### 2.1 ESLint baseline
+
+`npm run lint` **fails on `master` today**: 350 errors and 87 warnings across 1,166 files, all pre-existing.
+
+| Rule | Count |
+|---|---|
+| `@typescript-eslint/no-explicit-any` (error) | 330 |
+| `@typescript-eslint/no-unused-vars` (warning) | 70 |
+| `react-hooks/set-state-in-effect` (error) | 19 |
+| `@typescript-eslint/no-unused-expressions` (warning) | 8 |
+| `@next/next/no-img-element` (warning) | 4 |
+| other | 6 |
+
+Worst files: `integration/services/students/students.service.ts` (27), `integration/services/leads/leads.service.ts` (20), `lib/student/map-portal.ts` (18), `integration/services/invoices/invoices.service.ts` (16), `lib/crm/map-lead.ts` (15), `lib/finance/map-finance.ts` (15).
+
+Because "make lint pass" is its own project, Phase 2 adds a **ratchet** (`npm run lint:ratchet`): the per-rule count in `scripts/lint-baseline.json` may only go down. New code cannot add lint problems; the baseline is lowered as areas are cleaned.
+
+### 2.2 Lighthouse baseline (live site, 2026-12-15)
+
+Run locally with Lighthouse via a temporary `npx` install against the public pages (default mobile throttling; desktop preset). Single run per page — expect ±5 points of noise. Targets from the brief: LCP < 2.5 s, CLS < 0.1, TBT-related INP < 200 ms, mobile performance ≥ 90.
+
+| Page | Form | Perf | A11y | Best-pr. | SEO | LCP | CLS | TBT | Page weight |
+|---|---|---|---|---|---|---|---|---|---|
+| `/` | mobile | **58** | 100 | 77 | 100 | **4.8 s** | 0 | **930 ms** | 1,092 KiB |
+| `/` | desktop | 93 | 100 | 77 | 100 | 1.4 s | 0.002 | 60 ms | 1,843 KiB |
+| `/courses` | mobile | **68** | 95 | 77 | 100 | **4.1 s** | 0 | 670 ms | 1,119 KiB |
+| `/courses` | desktop | 95 | 89 | 77 | 100 | 0.9 s | 0 | 0 ms | 1,615 KiB |
+| `/courses/cphq-preparation` | mobile | 82 | 96 | 77 | 100 | 2.4 s | 0 | 520 ms | 1,005 KiB |
+| `/courses/cphq-preparation` | desktop | 96 | 96 | 77 | 100 | 1.1 s | 0 | 0 ms | 1,445 KiB |
+| `/lp/mix/cphq` | mobile | **67** | 95 | 77 | 100 | 2.4 s | **0.269** | 500 ms | 3,233 KiB |
+| `/lp/mix/cphq` | desktop | 82 | 95 | 77 | 100 | 1.1 s | **0.126** | 0 ms | 3,746 KiB |
+| `/blog` | mobile | 83 | 98 | 77 | 100 | 2.2 s | 0 | 520 ms | 1,097 KiB |
+| `/blog` | desktop | 94 | 98 | 77 | 100 | 1.3 s | 0 | 10 ms | 1,598 KiB |
+
+What the reports point at (to be confirmed with deeper profiling in Phase 5):
+- **Main-thread JavaScript is the mobile problem**, not images: TBT is 500–930 ms on every page. On the home page one shared app chunk (`3794-…js`, 217 KB raw) costs ~1.4 s of script time, Google Analytics ~0.4 s, Clarity ~0.26 s.
+- **Best practices 77 on every page**: third-party cookies (8, from the Meta/Google/Clarity trackers) and a browser inspector issue.
+- **Landing page CLS 0.269 (mobile) / 0.126 (desktop)**: two shifts of ~0.13 each on the Arabic landing root (`<div dir="rtl" class="bg-white pb-24 …">`) — fails the 0.1 target.
+- **`/courses` accessibility 89 on desktop**: colour contrast, small tap targets, ARIA attribute and label/name mismatch failures.
+- The home and catalog LCP (4.8 s / 4.1 s) is the second mobile gap; the LCP element was not captured in the report.
+
+
+---
+
+## 3. Findings, ranked by impact and risk
+
+Impact = how much it hurts maintainability, speed, security or users. Risk = chance a fix breaks something live.
+
+### High impact
+
+**F1. The public marketing pages ignore the design system.** *(impact high / risk medium)*
+- 1,119 hard-coded hex colors and 788 arbitrary Tailwind colors (`bg-[#0b3fa8]`) in `src/`; 1,051 arbitrary pixel/rem values.
+- The app has **two unrelated palettes**: the token palette (indigo `oklch(0.52 0.23 264)`, theme color `#1111D4`) and a landing-page palette (navy `#0b3fa8` / `#0a2f7a` / `#051a4a` + gold `#f4c430`) repeated by hand in `lp/*`, `arab/*` and `about`.
+- Worst files: `lp/mix/quality-diploma` (61), `about` (47), `lp/mix/cphq2` (47), `arab/mix/cphq` (36), `lp/mix/cphq` (35).
+- The admin can change `--primary` from Site Settings, but landing pages never follow it.
+
+**F2. 22 landing pages, many are near-copies.** *(impact high / risk high — they carry live ad traffic)*
+- Shared-code measure (8-line windows): `lp/mix/cphq2` ↔ `lp/mix/quality-diploma` 213; `arab/mix/cphq` ↔ `lp/mix/cphq` 200; `free-lecture-cphq` ↔ `free-lecture-cphq-arab` 152; `cphq` ↔ `healthcare-licensing` 58.
+- Pages run 330–640 lines each. The eight `free-lecture-*-arab` pages (130–147 lines) already prove a data-driven template works (`free-lecture-arab-landing.tsx`).
+- Every page must keep its URL, tracking events, form wiring and copy exactly.
+
+**F3. Oversized, multi-purpose files.** *(impact high / risk medium)*
+- Frontend: 55 files over 500 lines, 10 over 800, 7 over 1,000. Largest: `marketing/lib/course-content.ts` 2,694; `admin/whatsapp-marketing.tsx` 1,659; `courses/[slug]/page.tsx` 1,397; `orientation/sales-orientation.ts` 1,196; `orientation-editor.tsx` 1,181; `course-detail-sections.tsx` 1,166; `campaign-wizard.tsx` 1,005.
+- Backend: `crm/crm.service.ts` **3,955 lines** (144 `any`), `student-portal.service.ts` 1,609, `whatsapp.service.ts` 1,527, `groups.service.ts` 1,013.
+
+**F4. Backend security hardening gaps.** *(impact high / risk medium — needs a backend deploy)*
+- No `helmet`, and **no rate limiting anywhere** (no throttler) — login, register, forgot-password and every public lead/form POST are open to brute force and spam.
+- `app.enableCors()` with no origin list (any site may call the API from a browser).
+- JSON and form body limit set to **2,000 MB** (memory-exhaustion risk; uploads should use their own limit).
+- Swagger Basic-Auth falls back to `admin` / `admin123` when `SWAGGER_USER/PASSWORD` are unset. **I did not read the production environment**, so I cannot say whether it is set — please confirm.
+- From an earlier audit (memory, not re-verified today): the VdoCipher secret was readable through the public `GET /general-settings`; it should be rotated and removed from that response. **Rotating it is yours to do.**
+
+**F5. Content-integrity gap on live landing pages.** *(impact high / risk: legal & trust)*
+- The ESLint config itself records that `student-review-cards.tsx` (5 invented named reviews with stock portraits), `healthcare-faculty-section.tsx` (invented faculty, placeholder LinkedIn links) and `alumni-section.tsx` (6 invented alumni) are still used by `/lp/mix/cphq`, `/lp/mix/cphq2`, `/arab/mix/cphq`, next to a hard-coded "96% recommend · 52 reviews".
+- The same fabricated content was already removed from course pages. Presenting invented testimonials as real is a consumer-protection and credibility risk for a medical school. **I will not change this without your decision** (see §9).
+
+### Medium impact
+
+**F6. Duplicated UI and logic.** Besides landing pages: `admin/whatsapp-automation-builder` ↔ `marketing-admin/automation-builder` (104 shared blocks); `add-category-form` ↔ `add-subcategory-form` (57); the whole `admin/crm/leads/*` route set is duplicated under `staff/leads/*`; `file-upload` ↔ `image-upload`; `important-links-tab` / `whatsapp-tab` / `links-hub`; `reset-password` / `set-password` / `accept-invitation`.
+
+**F7. Eight separate lead forms.** `simple-lead-form`, `cphq-lecture-form`, `contact-form`, `free-exam-form`, `partnership-form`, `become-form`, `course-apply-form`, `author-application-form` — same job (collect, validate, post, track, thank-you), different code. Server-side validation on the backend DTOs exists (`ValidationPipe` whitelist), but each form validates differently on the client.
+
+**F8. Content and data baked into code.** `course-content.ts` (2,694), `sales-orientation.ts` (1,196), `policy-content.ts` (647), `navigation.ts` (671), plus 192 KB / 244 KB message catalogs. Course content is already DB-first with the bundled copy as fallback (see project notes); the rest is still code.
+
+**F9. Types.** Strict mode is on and `tsc` is clean, but there are 247 explicit `any` in the frontend (concentrated in the `lib/*/map-*.ts` mappers) and 417 in the backend; 80 lint/ts suppressions in the frontend, 20 in the backend.
+
+**F10. Missing loading / error states.** Across 227 pages: **0 `loading.tsx`**, 1 `error.tsx`, 2 `not-found.tsx`. A slow API call shows a blank wait; an error falls to the global boundary.
+
+**F11. Client-heavy tree.** 396 of 1,155 files (34%) are `"use client"`, including every auth page. Impact on shipped JavaScript is **not measured**; needs the bundle analyzer.
+
+**F12. Third-party scripts.** Meta Pixel, Google Analytics and Microsoft Clarity are mounted in the root layout for every route, including admin. Loading strategy was not measured.
+
+### Lower impact / hygiene
+
+**F13. Repository hygiene (frontend).** Tracked but shouldn't be: `dev-server.log`, three Office lock files (`business-documents/~$_*.docx`), `instructions.md`. **Two lockfiles** (`package-lock.json` and `pnpm-lock.yaml` + `pnpm-workspace.yaml`) — installs can resolve differently. No Prettier, no `.editorconfig`, no CI (`.github` absent), no pre-commit hook.
+
+**F14. Dependencies.** `next-themes` is listed but **never imported** (candidate for removal; to be re-verified before deleting). `xlsx@0.18.5` is used for importing/exporting spreadsheets in 4 places; that npm version is the last one published to npm and has known advisories (prototype pollution, ReDoS) when parsing untrusted files — to be confirmed with `npm audit`; replacing it is a new-dependency decision for you. Everything else flagged by the scan is a type/peer package that is needed.
+
+**F15. Raw `<img>` and inline styles.** 56 raw `<img>` (about 20 are inside email-HTML strings, where it is correct; the rest need review) vs 31 `next/image` imports; 164 inline `style={{}}` (24 in the invoice editor, where values are user-driven and legitimate).
+
+**F16. Frontend security notes (design-level, not quick fixes).** Session cookie `imets_token` and the refresh token in `localStorage` are readable by JavaScript, so any XSS would expose them; there are 8 `dangerouslySetInnerHTML` uses to audit; there is no Content-Security-Policy header. These are real but change the auth model — listed for awareness, **not** part of the refactor unless you ask.
+
+---
+
+## 4. Target structure
+
+The current layout is already feature-based, so the target is an **evolution, not a rewrite**:
+
+```
+src/
+  app/[locale]/…           thin route files only: fetch via DAL → render a feature/page template
+    style-guide/           NEW — internal, noindex, excluded from sitemap + robots
+  components/
+    ui/                    primitives (shadcn) — variants + all states documented
+    patterns/              NEW — repeated page patterns: Section, Container, PageHero, CtaBand,
+                           FaqList, PricingCard, ReviewCard, StatBar, LeadForm, EmptyState, Alert
+    shared/                domain-agnostic composed widgets (as today)
+    layout/                shells (admin) — public header/footer move here from features/marketing
+  design/                  NEW — tokens + docs
+    tokens.css             colors, type, spacing, radius, shadow, z-index, motion, breakpoints
+    marketing-theme.css    the landing palette expressed as tokens (navy/gold) — scoped, not hex per page
+  features/<domain>/
+    components/  lib/  data/  hooks/  types.ts
+  content/                 NEW — structured data moved out of components
+    landing/<slug>.ts      one definition per landing page (22 → 1 template + 22 data files)
+    faq/  pricing/  menus/
+  lib/                     dal, seo, utils (as today)
+  integration/             vendored API client (untouched)
+```
+
+Rules: a feature may import `components/*` and `lib/*`, never another feature's internals; route files contain no business logic; no raw hex or arbitrary color classes outside `design/`.
+
+---
+
+## 5. Component inventory
+
+| Layer | Today | Plan |
+|---|---|---|
+| `ui/` | 24 primitives: avatar, badge, button, card, checkbox, command, confirm-modal, dialog, dropdown-menu, form, input-group, input, label, popover, scroll-area, select, separator, sheet, skeleton, sonner, switch, table, tabs, textarea, tooltip | Audit variants and states (hover, focus, disabled, loading, error). Add **Alert**, **Spinner**, **EmptyState**; fold `confirm-modal` into `Dialog` variants. |
+| `shared/` | 25: data-table, rich-text-editor, sortable, multi-select, searchable-select, image/file upload, kpi/stat cards, page-header, permission-gate, smart-image, vdocipher-player … | Merge `file-upload` + `image-upload`; merge `kpi-card` + `stat-card` if identical in use. |
+| `features/marketing/components` | ~85 components; 40 raw `<button>` | Move generic ones (hero, FAQ, review card, CTA, counters) to `patterns/`; replace raw buttons with `Button`. |
+| Lead forms | 8 variants | One `LeadForm` driven by a field config + shared zod schema + one tracking hook. |
+| Modals | `dialog`, `confirm-modal`, `lead-form-modal`, `course-apply-dialog` | One `Dialog` API, thin wrappers. |
+| Landing pages | 22 hand-built pages | One `LandingTemplate` + per-page data. |
+
+---
+
+## 6. Design-system proposal
+
+- **Source of truth:** keep Tailwind 4 `@theme` + CSS variables (already in `globals.css`); split into `design/tokens.css`. Add the missing scales: typography (display/heading/body/caption, Arabic line-height), z-index, motion (durations + easing + reduced-motion), breakpoints; spacing stays on the Tailwind scale.
+- **Brand:** keep logo, indigo primary and the navy/gold landing look. Express navy and gold as tokens (`--brand-navy-*`, `--accent-gold`) so landing pages stop using hex; the Site Settings `--primary` override then reaches them too.
+- **Conflict resolution:** primary actions and app chrome use the indigo token; the gold accent is reserved for marketing CTAs. *This changes how live ad pages look slightly, so it is a decision for you (§9) — the default is to match today's landing colors exactly via tokens, with no visual change.*
+- **RTL/LTR:** use logical properties (`ms-*`, `ps-*`, `start-*`) in new components; verify every pattern in both directions in the style guide.
+- **Style guide:** `/[locale]/style-guide`, `robots: noindex`, disallowed in `robots.ts`, absent from the sitemap, showing every token and component state in LTR and RTL.
+
+---
+
+## 7. Ordered steps (progress checklist)
+
+Tick items as they land so a new session can resume here. Every step = small commit on `refactor/foundation`, verified before the next. **No deploy without your approval.**
+
+### Phase 2 — Safety net
+- [x] Record baselines: clean local build + bundle sizes, Lighthouse, screenshots of 35 pages × 3 widths (§2)
+- [x] `typecheck` script, `lint:ratchet` (baseline in `scripts/lint-baseline.json`), Prettier + `.editorconfig` (configured; **no existing file reformatted** — format only the files you touch: `npm run format -- <paths>`)
+- [x] Playwright (dev-only, uses installed Chrome) with 76 smoke tests: 17 public pages, course detail, catalog, locale/RTL, sitemap/robots/301s/security headers, role gating, login error path, landing lead form (backend mocked)
+- [x] Visual-regression tooling for the 22 landing pages + 13 key pages: `npm run e2e:capture -- <label> [baseUrl]`, `npm run e2e:diff -- <baseline> <current> [max%]`
+- [x] Removed tracked junk (`dev-server.log`, `~$*.docx`), dropped the pnpm lockfile + workspace file (npm is what the scripts and the server use)
+- [ ] Not covered yet: checkout/payment flow (needs a payment-provider test mode — will be added with Phase 4 pages that touch it), logged-in admin/student journeys (need a seeded test account on a non-production backend)
+
+### Phase 3 — Design system
+- [ ] `design/tokens.css` (split from `globals.css`, no visual change)
+- [ ] Marketing palette as tokens
+- [ ] Button/Input/Card/Badge/Dialog/Table: variants + states, then Alert, Spinner, EmptyState
+- [ ] Patterns: Section, Container, PageHero, CtaBand, FaqList, PricingCard, ReviewCard, LeadForm
+- [ ] Style-guide page (noindex) in LTR + RTL
+
+### Phase 4 — Architecture and clean code (one page/area at a time, verify each)
+- [ ] 4.1 LeadForm consolidation (8 forms → 1)
+- [ ] 4.2 Landing pages → `LandingTemplate` + data, safest pair first (`free-lecture-cphq` / `-arab`), then `cphq2` / `quality-diploma`, then the rest; pixel-diff gate each
+- [ ] 4.3 Public pages: home, about, courses, course detail (split the 1,397-line page), blog, careers, contact
+- [ ] 4.4 `loading.tsx` / `error.tsx` / empty states for public + admin areas
+- [ ] 4.5 Admin: merge duplicated builders and forms; split the files over 800 lines
+- [ ] 4.6 `admin/crm/leads` vs `staff/leads` shared route components
+- [ ] 4.7 Move structured content (FAQs, menus, pricing) to `content/`
+- [ ] 4.8 Replace `any` in the mappers with real types, area by area
+- [ ] 4.9 Remove verified dead code and `next-themes` (only after a repo-wide usage check)
+- [ ] 4.10 **Backend track (separate branch, needs your OK):** helmet, throttler, CORS origins, sane body limits, Swagger credential fallback removal; then split `crm.service.ts` by sub-domain with the existing behaviour pinned by tests first
+
+### Phase 5 — Performance
+- [ ] Bundle analysis; client→server component conversions where safe (F11)
+- [ ] Third-party scripts: load Pixel/GA/Clarity after interaction or idle; skip on admin routes
+- [ ] Image pass: remaining raw `<img>`, explicit sizes, `priority` only for LCP
+- [ ] Re-check ISR/tag caching; never cache private data publicly
+- [ ] Targets: LCP < 2.5 s, CLS < 0.1, INP < 200 ms, Lighthouse mobile ≥ 90
+
+### Phase 6 — Verification and documentation
+- [ ] Build, lint, types, tests, all pages at 375 / 768 / 1280 px, console + link checks
+- [ ] Before/after table (needs the baselines from Phase 2)
+- [ ] README (setup, structure, deploy), update CLAUDE.md including: *"Always reuse existing components and tokens before creating new ones."*
+
+---
+
+## 8. SEO and behaviour guardrails
+
+- All 227 routes keep their URLs; any removal gets a 301 in `next.config.ts` `redirects()`.
+- `audit:seo`, `check:geo`, `titles.test`, `check:i18n` and `check:raw-keys` must pass at every commit; the `/cphq-course/egypt`-only geo-page rule and doorway-page guard stay as they are.
+- Titles, meta, canonicals, structured data, sitemaps and `robots.ts` are not touched except to add the style-guide exclusion.
+- Tracking events (Meta Pixel/CAPI dedup, GA, Clarity) and form payloads are compared before/after on each migrated page.
+- Auth, payment (Stripe/Fawry/PayPal links) and enrollment flows are read-only for this refactor.
+
+---
+
+## 9. Decisions I need from you
+
+1. **Approve Phase 2 onward**, starting with the safety net.
+2. **Lighthouse:** OK to run a temporary `npx lighthouse` against the live public pages (downloads the tool, adds nothing to the project)?
+3. **Landing palette:** match today's navy/gold exactly via tokens (default, no visual change) or unify toward the indigo app palette?
+4. **Fabricated reviews / faculty / alumni on three landing pages (F5):** remove, replace with real consented ones, or leave? Left as-is until you decide.
+5. **Backend hardening (F4):** OK to create a backend branch and prepare helmet / rate limits / CORS / body-limit changes (nothing deployed without a separate approval)? Also please confirm `SWAGGER_USER/PASSWORD` are set on the server and rotate the VdoCipher secret.
+6. **Dependencies:** Playwright (dev-only) for smoke tests, and — later — a replacement for `xlsx`. OK in principle?
+7. **Lockfile:** keep `package-lock.json` (npm is what the scripts and deploy use) and drop the pnpm files?
+
+## 10. Remaining risks
+
+- Landing-page consolidation touches pages with live ad spend; the pixel-diff gate is mandatory, and I will stop on any unexplained difference.
+- No end-to-end tests exist today, so confidence in Phases 4–5 depends on Phase 2 being done properly first.
+- Baselines for bundle size, Lighthouse, accessibility and screenshots do not exist yet; the final before/after table can only compare what Phase 2 records.
