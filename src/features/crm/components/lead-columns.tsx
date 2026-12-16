@@ -13,6 +13,7 @@ declare module "@tanstack/react-table" {
 
 import type { Lead } from "@/lib/db/crm";
 import { getInitials } from "@/lib/utils";
+import { usePermission } from "@/hooks/use-permission";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -58,6 +59,7 @@ function LeadRowActions({
   const phoneHref = `tel:${lead.phoneCountryCode}${lead.phone}`;
   const waDigits = (lead.whatsApp ?? lead.phone).replace(/\D/g, "");
   const hasEmail = Boolean(lead.email);
+  const canEdit = usePermission("crm.leads.edit");
 
   return (
     <div className="flex justify-end">
@@ -107,10 +109,12 @@ function LeadRowActions({
               {t("actEmail")}
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem onClick={() => onEdit(lead)} className="gap-2">
-            <Pencil className="size-4" />
-            {t("actEdit")}
-          </DropdownMenuItem>
+          {canEdit && (
+            <DropdownMenuItem onClick={() => onEdit(lead)} className="gap-2">
+              <Pencil className="size-4" />
+              {t("actEdit")}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onClick={() => onOpen(lead)} className="gap-2">
             <Eye className="size-4" />
             {t("actView")}

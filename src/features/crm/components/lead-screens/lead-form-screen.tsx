@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 import { CreateLeadForm } from "@/features/crm/components/create-lead-form";
+import { requirePermission, getSessionUser } from "@/lib/permission-guard";
 import { toCourseOptions } from "./course-options";
 import type { LeadsBasePath } from "./types";
 
@@ -19,6 +20,9 @@ export async function LeadFormScreen({
   basePath: LeadsBasePath;
   editId?: string;
 }) {
+  await requirePermission(editId === undefined ? "crm.leads.create" : "crm.leads.edit");
+  const user = await getSessionUser();
+
   const t = await getTranslations("Crm");
 
   const [leadRes, counselorsRes, coursesRes, optionsRes] = await Promise.all([
@@ -29,6 +33,8 @@ export async function LeadFormScreen({
   ]);
   if (leadRes && (!leadRes.ok || !leadRes.data)) notFound();
   const lead = leadRes?.ok ? (leadRes.data ?? undefined) : undefined;
+  // Staff isolation, same rule as the detail screen: staff only edit their own leads.
+  if (lead && user?.staffRole && lead.counselorId !== (user.staffId ?? user.id)) notFound();
 
   const fieldOpts = optionsRes.ok
     ? optionsRes.data
