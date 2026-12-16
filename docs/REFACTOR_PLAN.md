@@ -243,12 +243,19 @@ Tick items as they land so a new session can resume here. Every step = small com
   - Still on those pages, unverified, written in code (owner to confirm): the stats band (92% first-attempt pass rate, +3,200 practitioners, 15 years).
   - [x] The placeholder graduation-projects section (student name "اسم الطالب") was removed from all four offer pages at the owner's request and **deployed from `master`** (`d5a4c8b`), then merged back here. `graduation-projects.tsx` is now unused and kept for real projects; do not treat it as dead code to delete under 4.9 without asking.
   - **Finding, content unchanged:** the "results of the last free lecture" figures (430 registered / 312 attended / 94 enrolled) are identical on all 11 free-lecture pages, whatever the course. Part of the open decision in §9.
-- [ ] 4.3 Public pages: home, about, courses, course detail (split the 1,397-line page), blog, careers, contact
+- [x] 4.3 Public pages: home, about, courses, course detail (split the 1,397-line page), blog, careers, contact
   - [x] Course detail: the route file is now 153 lines. Logic in `features/marketing/lib/course-detail/` (view model, FAQs, offers, metadata, JSON-LD, data loading), markup in `components/course-detail/` (hero, enroll card, body, curriculum, cross links, mobile bar) with one file per section under `sections/`. The 1,166-line `course-detail-sections.tsx` is gone, with 6 exports nothing imported (`CourseCareerOpportunities`, `CourseCareerOutcomes`, `CourseWhyChoose`, `CourseLearningJourney`, `CourseComparison`, `CourseDownloads`).
   - [x] Home: featured courses moved to `FeaturedCoursesSection`; the brand hex classes in the files touched are now tokens (same values). The catalog page was already thin (94 lines) and is unchanged.
   - Verified before/after on local production builds: 24 pages (home, catalog, 10 courses × 2 locales) with identical markup (ignoring the colour-class rename), title, meta, canonical links and JSON-LD; screenshots identical except one blog image that had not loaded in the baseline; "Apply" sends the same requests as live (writes intercepted); 90 smoke tests pass. Not exercised: the reviews and instructor sections, which none of the 10 courses renders today (moved as they were).
   - **Finding, content unchanged:** the figures contradict each other: home says 18,000+ professionals / 15+ countries / 38+ faculty / 64+ programs; the course pages say 3000+ graduates / 20+ countries / 50+ experts; 10 courses are published.
-  - [ ] Remaining: about, blog, careers, contact.
+  - [x] About: the page is now a list of sections; they live in `features/marketing/components/about/`. Hex colours that have a brand token now use it.
+  - [x] Careers: the listing (512 lines) and the job page (346) keep only data loading; sections are in `features/career-hub/components/public/`, filter links and JobPosting JSON-LD in `career-hub/lib/`.
+  - [x] Blog article: metadata and structured data moved to `features/blog/lib/`, header and related courses to components. The listing pages were already thin and are unchanged.
+  - [x] Contact: already small (61 lines), unchanged.
+  - Fixed on the way: job pages were never prerendered, because the build asked the API for 200 openings and it allows 50 (400 error, silently ignored). It now asks for 50.
+  - Verified before/after: 81 pages (about, contact, careers with filters and all 7 openings, 54 blog URLs) with identical markup, title, meta, links and JSON-LD; screenshots identical except the two blog listing pages, whose card images load unevenly even between two captures of one build; 90 smoke tests pass.
+  - **Finding, not changed, live today:** the contact form sends nothing. It waits 0.6 s, says "we'll be in touch" and clears the fields (`contact-form.tsx`; confirmed on the live site). The page also shows the placeholder phone number +966 11 000 0000.
+  - Not touched: the `/jobs` application pages added from `master`.
 - [ ] 4.4 `loading.tsx` / `error.tsx` / empty states for public + admin areas
 - [ ] 4.5 Admin: merge duplicated builders and forms; split the files over 800 lines
 - [ ] 4.6 `admin/crm/leads` vs `staff/leads` shared route components

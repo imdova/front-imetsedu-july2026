@@ -64,7 +64,10 @@ const allPages = [
   ...(flags.has("--no-landing") ? [] : LANDING_PAGES),
   ...(flags.has("--landing-only") ? [] : await discover()),
 ];
-const pages = only ? allPages.filter((p) => only.includes(p)) : allPages;
+// --pages=/a,/b captures exactly those paths, including ones pages.mjs does not list.
+const pagesFlag = [...flags].find((f) => f.startsWith("--pages="));
+const listed = only ? allPages.filter((p) => only.includes(p)) : allPages;
+const pages = pagesFlag ? pagesFlag.slice("--pages=".length).split(",") : listed;
 
 const browser = await chromium.launch({ channel: "chrome" });
 let done = 0;
