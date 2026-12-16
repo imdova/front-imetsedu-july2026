@@ -79,13 +79,14 @@ export function CategoryLanding({
     { icon: Award, title: tr("Career-recognized certificate", "شهادة معتمدة مهنيًا"), body: tr("Earn a verifiable certificate to advance across the region.", "احصل على شهادة موثّقة تدعم مسيرتك في المنطقة.") },
   ];
 
-  // Category FAQs (bilingual), with sensible defaults when none are set.
+  // Category FAQs are shown in English on both languages (owner's choice), with
+  // defaults when none are set.
   const faqs = category.faqs.length
-    ? category.faqs.map((f) => ({ q: pick(f.questionEn, f.questionAr), a: pick(f.answerEn, f.answerAr) }))
+    ? category.faqs.map((f) => ({ q: f.questionEn || "", a: f.answerEn || "" }))
     : [
-        { q: tr(`Who are the ${name} programs for?`, `لمن برامج ${name}؟`), a: tr("Healthcare professionals looking to build expertise and earn recognized credentials in this specialty.", "للمتخصصين في الرعاية الصحية الراغبين في بناء الخبرة والحصول على شهادات معترف بها في هذا التخصص.") },
-        { q: tr("Are the programs online?", "هل البرامج أونلاين؟"), a: tr("Yes — 100% online, with live sessions over Zoom plus recordings you can revisit anytime.", "نعم — أونلاين 100%، مع جلسات مباشرة عبر Zoom وتسجيلات يمكنك مراجعتها في أي وقت.") },
-        { q: tr("Will I receive a certificate?", "هل سأحصل على شهادة؟"), a: tr("Yes — you earn a verifiable certificate of completion for your CV and LinkedIn.", "نعم — تحصل على شهادة إتمام موثّقة لسيرتك الذاتية وLinkedIn.") },
+        { q: `Who are the ${category.nameEn} programs for?`, a: "Healthcare professionals looking to build expertise and earn recognized credentials in this specialty." },
+        { q: "Are the programs online?", a: "Yes — 100% online, with live sessions over Zoom plus recordings you can revisit anytime." },
+        { q: "Will I receive a certificate?", a: "Yes — you earn a verifiable certificate of completion for your CV and LinkedIn." },
       ];
 
   return (
@@ -196,12 +197,12 @@ export function CategoryLanding({
             <h2 className="flex items-center gap-2 font-heading text-2xl font-bold tracking-tight text-[#0a2f7a]">
               <HelpCircle className="size-6 text-primary" />{tr("Frequently asked questions", "الأسئلة الشائعة")}
             </h2>
-            <div className="space-y-3">
+            <div className="space-y-3" dir="ltr" lang="en">
               {faqs.map((f) => (
                 <details key={f.q} className="group rounded-xl border border-border/70 bg-card px-5 py-4">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium">
                     {f.q}
-                    <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 rtl:rotate-180 rtl:group-open:-rotate-90" />
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
                   </summary>
                   <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{f.a}</p>
                 </details>
