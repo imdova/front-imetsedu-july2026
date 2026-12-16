@@ -234,7 +234,8 @@ Tick items as they land so a new session can resume here. Every step = small com
   - [ ] `cphq2` / `quality-diploma` and the remaining landing pages.
   - [x] The outdated "next cohort" line was removed from all four offer pages at the owner's request and **deployed from `master`** (`4561cdb`, 2026-12-16), then merged back here. The `before-live` screenshots of these pages are now out of date: re-capture before diffing them again.
   - [x] The text review cards (names written in code over Unsplash stock portraits) were removed from all four offer pages at the owner's request and **deployed from `master`** (`3371454`), then merged back. `student-review-cards.tsx` is now unused but still holds those placeholder reviews as its default: **do not reuse it as it is**.
-  - Still on those pages, unverified: the hero rating "٤٫٨ (١٬٣٤٠ تقييم)" written in code.
+  - [x] The hero star rating "٤٫٨ (١٬٣٤٠ تقييم)", written in code, was removed the same way (`388b0e2`).
+  - Still on those pages, unverified, written in code (owner to confirm): the stats band (92% first-attempt pass rate, +3,200 practitioners, 15 years) and the "50% off" countdown that restarts every 7 hours.
   - [x] The placeholder graduation-projects section (student name "اسم الطالب") was removed from all four offer pages at the owner's request and **deployed from `master`** (`d5a4c8b`), then merged back here. `graduation-projects.tsx` is now unused and kept for real projects; do not treat it as dead code to delete under 4.9 without asking.
   - **Finding, content unchanged:** the "results of the last free lecture" figures (430 registered / 312 attended / 94 enrolled) are identical on all 11 free-lecture pages, whatever the course. Part of the open decision in §9.
 - [ ] 4.3 Public pages: home, about, courses, course detail (split the 1,397-line page), blog, careers, contact

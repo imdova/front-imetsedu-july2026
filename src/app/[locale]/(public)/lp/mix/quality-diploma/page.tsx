@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import {
-  Star, PlayCircle, CheckCircle2, Award, Users, Clock, BookOpen, GraduationCap,
+  PlayCircle, CheckCircle2, Award, Users, Clock, BookOpen, GraduationCap,
   MessageCircle, BadgeCheck, CalendarDays, Stethoscope, ChevronLeft,
   Layers, ListChecks, ChevronRight, Building2,
   CreditCard, Wallet, Banknote, Landmark, ShieldCheck,
@@ -204,12 +204,6 @@ export default async function QualityDiplomaMixPage({ params }: { params: Promis
                 triggerLabel={<>احجز الآن <ChevronLeft className="size-4" /></>}
               />
               <a href="#apply" className={cn(BTN, "border-2 border-white/40 bg-white/10 text-white backdrop-blur hover:bg-white/20")}>تعرّف على التفاصيل</a>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-sm text-white/75">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="flex text-[#f4c430]">{Array.from({ length: 5 }).map((_, i) => <Star key={i} className="size-4 fill-current" />)}</span>
-                <strong className="text-white">٤٫٨</strong> (١٬٣٤٠ تقييم)
-              </span>
             </div>
           </div>
 
