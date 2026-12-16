@@ -2,25 +2,60 @@
 
 import * as React from "react";
 import {
-  ArrowLeft, Eye, Pencil, Plus, Trash2, ChevronUp, ChevronDown, Copy, GripVertical,
-  ChevronLeft, ChevronRight, BookmarkPlus, History, CheckCircle2, Circle, Send,
-  Sparkles, Loader2, Undo2, Redo2, Check,
+  ArrowLeft,
+  Eye,
+  Pencil,
+  Plus,
+  Trash2,
+  ChevronUp,
+  ChevronDown,
+  Copy,
+  GripVertical,
+  ChevronLeft,
+  ChevronRight,
+  BookmarkPlus,
+  History,
+  CheckCircle2,
+  Send,
+  Loader2,
+  Undo2,
+  Redo2,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
-  DndContext, DragOverlay, PointerSensor, KeyboardSensor, useSensor, useSensors,
-  closestCorners, useDroppable, useDraggable,
-  type DragEndEvent, type DragStartEvent, type CollisionDetection,
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  KeyboardSensor,
+  useSensor,
+  useSensors,
+  closestCorners,
+  useDroppable,
+  useDraggable,
+  type DragEndEvent,
+  type DragStartEvent,
+  type CollisionDetection,
 } from "@dnd-kit/core";
 import {
-  SortableContext, useSortable, arrayMove, verticalListSortingStrategy, sortableKeyboardCoordinates,
+  SortableContext,
+  useSortable,
+  arrayMove,
+  verticalListSortingStrategy,
+  sortableKeyboardCoordinates,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-
 import { useRouter } from "@/i18n/navigation";
 import { dal } from "@/lib/dal";
 import type {
-  ArticleSection, ArticleBlock, BlockType, SectionBg, BlogStatus, BlogAuthor, BlogCategory, BlogInput, BlogPost,
+  ArticleSection,
+  ArticleBlock,
+  BlockType,
+  SectionBg,
+  BlogStatus,
+  BlogAuthor,
+  BlogCategory,
+  BlogInput,
+  BlogPost,
 } from "@/types/blog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,14 +63,27 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { TagsInput } from "@/components/shared/tags-input";
 import { ImageUpload } from "@/components/shared/image-upload";
-import { RichTextEditor } from "@/components/shared/rich-text-editor/editor";
-import { ArticleSections, ICON_NAMES } from "@/features/blog/components/article-sections";
+import { ArticleSections } from "@/features/blog/components/article-sections";
 import { cn } from "@/lib/utils";
-import { BLOCK_PALETTE, newBlock, newSection, resizeColumns } from "@/features/blog-admin/article-builder-model";
+import {
+  BLOCK_PALETTE,
+  newBlock,
+  newSection,
+  resizeColumns,
+} from "@/features/blog-admin/article-builder-model";
 import { extractText, readability } from "@/features/blog-admin/article-scores";
+import { stripHtml, Field, FieldWithAction, AiButton } from "@/features/blog-admin/components/article/fields";
+import { BlockFields } from "@/features/blog-admin/components/article/block-fields";
+import { SeoPanel } from "@/features/blog-admin/components/article/seo-panel";
 
 export interface BuilderMeta {
   title: string; slug: string; excerpt: string; coverImageUrl: string; category: string;
@@ -43,27 +91,33 @@ export interface BuilderMeta {
   seoTitle: string; seoDescription: string; publishedAt?: string;
   relatedCourseSlugs: string[];
 }
+
 export interface BuilderInitial { meta: Partial<BuilderMeta>; sections: ArticleSection[] }
 
 const BG_OPTS: SectionBg[] = ["default", "muted", "soft", "primary", "dark", "gradient"];
+
 const BG_DOT: Record<SectionBg, string> = {
   default: "bg-background border border-border", muted: "bg-muted", soft: "bg-primary/15",
   primary: "bg-primary", dark: "bg-foreground", gradient: "bg-gradient-to-br from-primary to-emerald-400",
 };
+
 const PALETTE_GROUPS: { title: string; types: BlockType[] }[] = [
   { title: "Text", types: ["heading", "paragraph", "list", "checklist", "quote", "typedText"] },
   { title: "Media", types: ["image", "gallery", "carousel", "video", "embed", "table", "code", "imageBanner", "imageCompare"] },
   { title: "Components", types: ["hero", "stats", "feature", "teaser", "testimonial", "callout", "alert", "faq", "cta", "button", "multiButtons", "iconBox", "countdown", "divider", "spacer"] },
 ];
+
 const LABEL: Record<string, string> = Object.fromEntries(BLOCK_PALETTE.map((p) => [p.type, p.label]));
-const stripHtml = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+
 const wordCount = (b: ArticleBlock) => {
   const t = b.html ? stripHtml(b.html) : b.text ?? "";
   return t ? t.trim().split(/\s+/).filter(Boolean).length : 0;
 };
 
 type Ref = { s: number; c: number; b: number };
+
 type Snap = { meta: BuilderMeta; sections: ArticleSection[] };
+
 type Handle = { ref: (el: HTMLElement | null) => void; props: Record<string, unknown> };
 
 function seedSections(initial: ArticleSection[]): ArticleSection[] {
@@ -544,6 +598,7 @@ function SortableSection({ id, children }: { id: string; children: (h: Handle) =
     </div>
   );
 }
+
 function SortableBlock({ id, children }: { id: string; children: (h: Handle) => React.ReactNode }) {
   const { setNodeRef, transform, transition, isDragging, attributes, listeners, setActivatorNodeRef } = useSortable({ id });
   return (
@@ -552,6 +607,7 @@ function SortableBlock({ id, children }: { id: string; children: (h: Handle) => 
     </div>
   );
 }
+
 function DroppableCol({ id, active, onActivate, children }: { id: string; active: boolean; onActivate: () => void; children: React.ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id });
   return (
@@ -561,6 +617,7 @@ function DroppableCol({ id, active, onActivate, children }: { id: string; active
     </div>
   );
 }
+
 function PaletteItem({ type, label, onClick }: { type: BlockType; label: string; onClick: () => void }) {
   const { setNodeRef, attributes, listeners, isDragging } = useDraggable({ id: `palette:${type}` });
   return (
@@ -610,291 +667,11 @@ function BlockCard({
   );
 }
 
-/* ── per-type editors ── */
-function BlockFields({ block: x, dir, onChange }: { block: ArticleBlock; dir: "ltr" | "rtl"; onChange: (patch: Partial<ArticleBlock>) => void }) {
-  const lines = (v: string) => v.split("\n").map((s) => s.trim()).filter(Boolean);
-  return (
-    <>
-      {x.type === "heading" && <>
-        <F label="Text"><Input value={x.text ?? ""} onChange={(e) => onChange({ text: e.target.value })} /></F>
-        <F label="Level"><Select value={String(x.level ?? 2)} onValueChange={(v) => onChange({ level: Number(v) as 2 | 3 })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="2">H2</SelectItem><SelectItem value="3">H3</SelectItem></SelectContent></Select></F>
-      </>}
-      {x.type === "paragraph" && (
-        <F label="Rich text">
-          <RichTextEditor value={x.html ?? x.text ?? ""} dir={dir} placeholder="Write your paragraph…"
-            onChange={(html) => onChange({ html, text: stripHtml(html) })} />
-        </F>
-      )}
-      {["quote", "testimonial", "feature", "callout", "alert", "cta", "hero"].includes(x.type) && (
-        <F label="Text"><Textarea rows={4} value={x.text ?? ""} onChange={(e) => onChange({ text: e.target.value })} /></F>
-      )}
-      {(x.type === "hero" || x.type === "image") && <F label="Caption / subtitle"><Input value={x.caption ?? ""} onChange={(e) => onChange({ caption: e.target.value })} /></F>}
-      {["feature", "callout", "alert", "cta", "hero", "button"].includes(x.type) && <F label="Label"><Input value={x.label ?? ""} onChange={(e) => onChange({ label: e.target.value })} /></F>}
-      {["cta", "button", "hero", "embed"].includes(x.type) && <F label="URL"><Input value={x.url ?? ""} onChange={(e) => onChange({ url: e.target.value })} /></F>}
-      {(x.type === "quote" || x.type === "testimonial") && <F label="Cite"><Input value={x.cite ?? ""} onChange={(e) => onChange({ cite: e.target.value })} /></F>}
-      {["callout", "alert"].includes(x.type) && <F label="Variant"><Select value={x.variant ?? "info"} onValueChange={(v) => onChange({ variant: v as ArticleBlock["variant"] })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{["info", "tip", "warning", "success"].map((v) => <SelectItem key={v} value={v} className="capitalize">{v}</SelectItem>)}</SelectContent></Select></F>}
-      {x.type === "code" && <><F label="Language"><Input value={x.lang ?? ""} onChange={(e) => onChange({ lang: e.target.value })} /></F><F label="Code"><Textarea rows={6} className="font-mono text-xs" value={x.text ?? ""} onChange={(e) => onChange({ text: e.target.value })} /></F></>}
-      {(x.type === "list" || x.type === "checklist") && <>
-        {x.type === "list" && <label className="flex items-center justify-between rounded-lg border border-border/70 px-3 py-2"><span className="text-sm">Ordered</span><Switch checked={!!x.ordered} onCheckedChange={(v) => onChange({ ordered: v })} /></label>}
-        <F label="Items (one per line)"><Textarea rows={5} value={(x.items ?? []).join("\n")} onChange={(e) => onChange({ items: lines(e.target.value) })} /></F>
-      </>}
-      {x.type === "image" && <><F label="Image"><ImageUpload value={x.url} onChange={(url) => onChange({ url })} /></F><F label="Alt text"><Input value={x.alt ?? ""} onChange={(e) => onChange({ alt: e.target.value })} /></F></>}
-      {["gallery", "carousel"].includes(x.type) && (
-        <F label="Images">
-          <div className="space-y-2">
-            {(x.images ?? []).map((im, i) => (
-              <div key={i} className="flex items-center gap-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={im.url} alt="" className="size-10 rounded object-cover" />
-                <span className="flex-1 truncate text-xs text-muted-foreground">{im.url}</span>
-                <Button variant="ghost" size="sm" onClick={() => onChange({ images: (x.images ?? []).filter((_, j) => j !== i) })}><Trash2 className="size-3.5 text-destructive" /></Button>
-              </div>
-            ))}
-            <ImageUpload value="" onChange={(url) => onChange({ images: [...(x.images ?? []), { url }] })} hint="Add a gallery image" />
-          </div>
-        </F>
-      )}
-      {x.type === "table" && (
-        <F label="Rows (cells separated by | , row 0 = header)">
-          <Textarea rows={6} className="font-mono text-xs"
-            value={(x.rows ?? []).map((r) => r.join(" | ")).join("\n")}
-            onChange={(e) => onChange({ rows: e.target.value.split("\n").map((l) => l.split("|").map((c) => c.trim())) })} />
-        </F>
-      )}
-      {x.type === "stats" && (
-        <F label="Metrics">
-          <div className="space-y-2">
-            {(x.metrics ?? []).map((m, i) => (
-              <div key={i} className="flex gap-2">
-                <Input value={m.value} placeholder="100+" onChange={(e) => onChange({ metrics: (x.metrics ?? []).map((mm, j) => j === i ? { ...mm, value: e.target.value } : mm) })} />
-                <Input value={m.label} placeholder="Students" onChange={(e) => onChange({ metrics: (x.metrics ?? []).map((mm, j) => j === i ? { ...mm, label: e.target.value } : mm) })} />
-                <Button variant="ghost" size="sm" onClick={() => onChange({ metrics: (x.metrics ?? []).filter((_, j) => j !== i) })}><Trash2 className="size-3.5 text-destructive" /></Button>
-              </div>
-            ))}
-            <Button variant="outline" size="sm" className="w-full gap-1" onClick={() => onChange({ metrics: [...(x.metrics ?? []), { value: "", label: "" }] })}><Plus className="size-3.5" /> Add metric</Button>
-          </div>
-        </F>
-      )}
-      {x.type === "faq" && (
-        <F label="FAQs">
-          <div className="space-y-2">
-            {(x.faqs ?? []).map((f, i) => (
-              <div key={i} className="space-y-1 rounded-lg border border-border/60 p-2">
-                <Input value={f.q} placeholder="Question" onChange={(e) => onChange({ faqs: (x.faqs ?? []).map((ff, j) => j === i ? { ...ff, q: e.target.value } : ff) })} />
-                <Textarea rows={2} value={f.a} placeholder="Answer" onChange={(e) => onChange({ faqs: (x.faqs ?? []).map((ff, j) => j === i ? { ...ff, a: e.target.value } : ff) })} />
-                <Button variant="ghost" size="sm" onClick={() => onChange({ faqs: (x.faqs ?? []).filter((_, j) => j !== i) })}><Trash2 className="size-3.5 text-destructive" /> Remove</Button>
-              </div>
-            ))}
-            <Button variant="outline" size="sm" className="w-full gap-1" onClick={() => onChange({ faqs: [...(x.faqs ?? []), { q: "", a: "" }] })}><Plus className="size-3.5" /> Add FAQ</Button>
-          </div>
-        </F>
-      )}
-      {x.type === "spacer" && (
-        <F label="Height"><Select value={x.size ?? "md"} onValueChange={(v) => onChange({ size: v as ArticleBlock["size"] })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="sm">Small</SelectItem><SelectItem value="md">Medium</SelectItem><SelectItem value="lg">Large</SelectItem></SelectContent></Select></F>
-      )}
-      {x.type === "iconBox" && <>
-        <F label="Icon"><Select value={x.icon ?? "Star"} onValueChange={(v) => onChange({ icon: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{ICON_NAMES.map((n) => <SelectItem key={n} value={n}>{n}</SelectItem>)}</SelectContent></Select></F>
-        <F label="Title"><Input value={x.label ?? ""} onChange={(e) => onChange({ label: e.target.value })} /></F>
-        <F label="Description"><Textarea rows={3} value={x.text ?? ""} onChange={(e) => onChange({ text: e.target.value })} /></F>
-      </>}
-      {x.type === "multiButtons" && (
-        <F label="Buttons">
-          <div className="space-y-2">
-            {(x.buttons ?? []).map((btn, i) => (
-              <div key={i} className="space-y-1 rounded-lg border border-border/60 p-2">
-                <div className="flex gap-2">
-                  <Input value={btn.label} placeholder="Label" onChange={(e) => onChange({ buttons: (x.buttons ?? []).map((bb, j) => j === i ? { ...bb, label: e.target.value } : bb) })} />
-                  <Select value={btn.variant ?? "primary"} onValueChange={(v) => onChange({ buttons: (x.buttons ?? []).map((bb, j) => j === i ? { ...bb, variant: v as "primary" | "outline" } : bb) })}><SelectTrigger className="w-32"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="primary">Primary</SelectItem><SelectItem value="outline">Outline</SelectItem></SelectContent></Select>
-                </div>
-                <div className="flex gap-2">
-                  <Input value={btn.url} placeholder="https://…" onChange={(e) => onChange({ buttons: (x.buttons ?? []).map((bb, j) => j === i ? { ...bb, url: e.target.value } : bb) })} />
-                  <Button variant="ghost" size="sm" onClick={() => onChange({ buttons: (x.buttons ?? []).filter((_, j) => j !== i) })}><Trash2 className="size-3.5 text-destructive" /></Button>
-                </div>
-              </div>
-            ))}
-            <Button variant="outline" size="sm" className="w-full gap-1" onClick={() => onChange({ buttons: [...(x.buttons ?? []), { label: "Button", url: "#", variant: "primary" }] })}><Plus className="size-3.5" /> Add button</Button>
-          </div>
-        </F>
-      )}
-      {["imageBanner", "teaser"].includes(x.type) && <>
-        <F label={x.type === "imageBanner" ? "Background image" : "Image"}><ImageUpload value={x.url} onChange={(url) => onChange({ url })} /></F>
-        <F label="Headline"><Input value={x.text ?? ""} onChange={(e) => onChange({ text: e.target.value })} /></F>
-        <F label="Subtitle"><Input value={x.caption ?? ""} onChange={(e) => onChange({ caption: e.target.value })} /></F>
-        <F label="Button label"><Input value={x.label ?? ""} onChange={(e) => onChange({ label: e.target.value })} /></F>
-        <F label="Button link"><Input value={x.href ?? ""} onChange={(e) => onChange({ href: e.target.value })} /></F>
-      </>}
-      {x.type === "countdown" && <>
-        <F label="Heading"><Input value={x.label ?? ""} onChange={(e) => onChange({ label: e.target.value })} /></F>
-        <F label="Target date & time"><Input type="datetime-local" value={x.date ?? ""} onChange={(e) => onChange({ date: e.target.value })} /></F>
-      </>}
-      {x.type === "imageCompare" && <>
-        <F label="Before image"><ImageUpload value={x.beforeUrl} onChange={(beforeUrl) => onChange({ beforeUrl })} /></F>
-        <F label="After image"><ImageUpload value={x.afterUrl} onChange={(afterUrl) => onChange({ afterUrl })} /></F>
-      </>}
-      {x.type === "typedText" && <>
-        <F label="Static prefix"><Input value={x.text ?? ""} onChange={(e) => onChange({ text: e.target.value })} /></F>
-        <F label="Rotating phrases (one per line)"><Textarea rows={4} value={(x.items ?? []).join("\n")} onChange={(e) => onChange({ items: lines(e.target.value) })} /></F>
-      </>}
-      {x.type === "video" && <>
-        <F label="Video URL (mp4 / webm)"><Input value={x.url ?? ""} onChange={(e) => onChange({ url: e.target.value })} placeholder="https://…/clip.mp4" /></F>
-        <F label="Poster image (optional)"><ImageUpload value={x.poster} onChange={(poster) => onChange({ poster })} /></F>
-        <F label="Caption"><Input value={x.caption ?? ""} onChange={(e) => onChange({ caption: e.target.value })} /></F>
-      </>}
-    </>
-  );
-}
-
-/* ── SEO + readability ── */
-function SeoPanel({
-  focusKeyword, setFocusKeyword, analysis, read, meta, setM, onAuto, autoBusy, courses,
-}: {
-  focusKeyword: string;
-  setFocusKeyword: (v: string) => void;
-  analysis: { checks: { label: string; pass: boolean }[]; score: number };
-  read: { score: number; label: string; words: number };
-  meta: BuilderMeta;
-  setM: <K extends keyof BuilderMeta>(k: K, v: BuilderMeta[K]) => void;
-  onAuto: () => void;
-  autoBusy: boolean;
-  courses: BuilderCourse[];
-}) {
-  const scoreLabel = analysis.score >= 70 ? "Good" : analysis.score >= 40 ? "Fair" : "Needs work";
-  const scoreColor = analysis.score >= 70 ? "text-success" : analysis.score >= 40 ? "text-warning" : "text-destructive";
-  const barColor = analysis.score >= 70 ? "bg-success" : analysis.score >= 40 ? "bg-warning" : "bg-destructive";
-  const metaTitle = meta.seoTitle || meta.title;
-  const metaDesc = meta.seoDescription || meta.excerpt;
-  return (
-    <div className="space-y-5">
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="text-sm font-semibold">SEO analysis</span>
-          <span className={cn("text-sm font-medium", scoreColor)}>{analysis.score} · {scoreLabel}</span>
-        </div>
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full", barColor)} style={{ width: `${analysis.score}%` }} /></div>
-      </div>
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
-          <Label className="text-xs font-medium text-muted-foreground">Focus keyword</Label>
-          <AiButton label="Auto" busy={autoBusy} onClick={onAuto} />
-        </div>
-        <Input value={focusKeyword} onChange={(e) => setFocusKeyword(e.target.value)} placeholder="e.g. SCFHS exam prep" />
-      </div>
-      <ul className="space-y-1.5">
-        {analysis.checks.map((c) => (
-          <li key={c.label} className="flex items-center gap-2 text-xs">
-            {c.pass ? <CheckCircle2 className="size-3.5 shrink-0 text-success" /> : <Circle className="size-3.5 shrink-0 text-muted-foreground" />}
-            <span className={c.pass ? "text-muted-foreground" : ""}>{c.label}</span>
-          </li>
-        ))}
-      </ul>
-      <div className="space-y-3 border-t border-border/60 pt-4">
-        <p className="text-xs font-semibold text-muted-foreground">Search metadata</p>
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium text-muted-foreground">Meta title</Label>
-          {/* The page title exactly as typed: the site adds no brand to an article.
-              The API refuses more than 60, so the field stops there too. */}
-          <Input value={meta.seoTitle} maxLength={60} onChange={(e) => setM("seoTitle", e.target.value)} placeholder="Defaults to title" />
-          <div className="flex items-start justify-between gap-2 text-[11px] text-muted-foreground">
-            <span>Shown as the page title exactly as typed — no brand is added. Put the main keyword first.</span>
-            <span className={cn("shrink-0", metaTitle.length > 60 && "font-medium text-destructive")}>{metaTitle.length}/60</span>
-          </div>
-          {!meta.seoTitle && meta.title.length > 60 && (
-            <p className="text-[11px] text-destructive">The title is {meta.title.length} characters and Google cuts at about 60 — write a shorter meta title.</p>
-          )}
-        </div>
-        <div className="space-y-1.5">
-          <Label className="text-xs font-medium text-muted-foreground">Meta description</Label>
-          <Textarea rows={3} value={meta.seoDescription} onChange={(e) => setM("seoDescription", e.target.value)} placeholder="Defaults to excerpt" />
-          <p className="text-end text-[11px] text-muted-foreground">{metaDesc.length}/160</p>
-        </div>
-
-        {/* Related courses — curated internal links. The course title becomes the
-            anchor text, which is what makes the link worth anything for SEO. */}
-        {courses.length > 0 && (
-          <div className="space-y-1.5 border-t border-border/60 pt-4">
-            <Label className="text-xs font-medium text-muted-foreground">Related courses</Label>
-            <p className="text-[11px] text-muted-foreground">
-              Linked at the end of the article. Pick only courses this article is genuinely about.
-            </p>
-            <div className="mt-1.5 max-h-56 space-y-0.5 overflow-y-auto rounded-xl border border-border/60 p-1.5">
-              {courses.map((c) => {
-                const on = meta.relatedCourseSlugs.includes(c.slug);
-                return (
-                  <button
-                    key={c.slug}
-                    type="button"
-                    onClick={() =>
-                      setM(
-                        "relatedCourseSlugs",
-                        on
-                          ? meta.relatedCourseSlugs.filter((x) => x !== c.slug)
-                          : [...meta.relatedCourseSlugs, c.slug],
-                      )
-                    }
-                    className={cn(
-                      "flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-start text-xs transition-colors",
-                      on ? "bg-primary/10 text-foreground ring-1 ring-primary/20" : "text-muted-foreground hover:bg-muted/60",
-                    )}
-                  >
-                    <span className={cn(
-                      "mt-0.5 grid size-4 shrink-0 place-items-center rounded border",
-                      on ? "border-primary bg-primary text-primary-foreground" : "border-border",
-                    )}>
-                      {on && <Check className="size-3" />}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-medium leading-snug">{c.title}</span>
-                      {c.category && c.category !== "—" && (
-                        <span className="text-[10px] text-muted-foreground">{c.category}</span>
-                      )}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            {meta.relatedCourseSlugs.length > 0 && (
-              <p className="text-[11px] text-primary">{meta.relatedCourseSlugs.length} selected</p>
-            )}
-          </div>
-        )}
-      </div>
-      <div className="space-y-1 border-t border-border/60 pt-4">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-muted-foreground">Readability</span>
-          <span className="text-sm font-medium">{read.label} · {read.score}/100</span>
-        </div>
-        <p className="text-xs text-muted-foreground">{read.words} words</p>
-      </div>
-    </div>
-  );
-}
-
 /* ── small helpers ── */
 function ColsGlyph({ n, active }: { n: number; active: boolean }) {
   return (
     <span className="flex h-3.5 w-4 items-center gap-px">
       {Array.from({ length: n }).map((_, i) => <span key={i} className={cn("h-full flex-1 rounded-[1px]", active ? "bg-primary" : "bg-muted-foreground/50")} />)}
     </span>
-  );
-}
-function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
-  return <div className="space-y-1.5"><Label className="text-xs font-medium text-muted-foreground">{label}{required && <span className="text-destructive"> *</span>}</Label>{children}</div>;
-}
-function F({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="space-y-1.5"><Label className="text-xs font-medium text-muted-foreground">{label}</Label>{children}</div>;
-}
-function FieldWithAction({ label, action, children }: { label: string; action: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between"><Label className="text-xs font-medium text-muted-foreground">{label}</Label>{action}</div>
-      {children}
-    </div>
-  );
-}
-function AiButton({ label, busy, onClick }: { label: string; busy: boolean; onClick: () => void }) {
-  return (
-    <Button type="button" variant="ghost" size="sm" className="h-7 gap-1 text-xs text-primary" onClick={onClick} disabled={busy}>
-      {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />} {label}
-    </Button>
   );
 }

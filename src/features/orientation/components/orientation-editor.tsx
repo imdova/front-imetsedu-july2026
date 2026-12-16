@@ -2,41 +2,21 @@
 
 import * as React from "react";
 import {
-  ArrowDown,
   ArrowLeft,
-  ArrowUp,
-  ClipboardList,
   Eye,
-  FileText,
-  Film,
   Languages,
   Loader2,
-  Plus,
   RotateCcw,
   Save,
-  Trash2,
-  Undo2,
 } from "lucide-react";
 import { toast } from "sonner";
-
 import { Link } from "@/i18n/navigation";
 import { dal } from "@/lib/dal";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { useConfirm } from "@/hooks/use-confirm";
 import { FieldsEditor } from "@/features/orientation/components/structured-fields";
-import { VideoFrame } from "@/features/orientation/components/lesson-videos";
 import {
   JOURNEY_VERSION,
   LESSON_META,
@@ -48,78 +28,30 @@ import {
 } from "@/features/orientation/lib/course-map";
 import {
   lessonContentFields,
-  moduleCheckFields,
   settingsFields,
   taskConfigFields,
   type EditLang,
 } from "@/features/orientation/lib/editor-specs";
 import {
-  COMPETITOR_ANALYSIS_LESSON,
   DEFAULT_ORIENTATION_LESSONS,
   LESSON_IDS,
-  blankTask,
-  competitorAnalysisTask,
   isModuleLesson,
   type LessonTask,
-  type ModuleCheck,
-  newCustomLessonId,
   resolveOrientation,
   sortLessonsByModule,
   youTubeId,
   vdoCipherId,
   type OrientationLesson,
-  type OrientationVideo,
   type ResolvedOrientation,
   type SalesOrientation as SalesOrientationContent,
 } from "@/features/orientation/lib/sales-orientation";
-
-const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+import { LessonSidebar } from "@/features/orientation/components/editor/lesson-sidebar";
+import { ModulesCard } from "@/features/orientation/components/editor/modules-card";
+import { Card, TextField, AreaField, NumberField, SelectField } from "@/features/orientation/components/editor/fields";
+import { VideosCard } from "@/features/orientation/components/editor/videos-card";
 
 const fmtDate = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleString("en", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : null;
-
-/** A new admin-written lesson (or task), placed in the module the admin is working in. */
-function newLesson(kind: "custom" | "task", moduleId: ModuleId, template?: "competitors" | "blank"): OrientationLesson {
-  const id = newCustomLessonId();
-  const base: OrientationLesson = {
-    id,
-    kind,
-    slug: id,
-    short: kind === "task" ? "مهمة جديدة" : "درس جديد",
-    en: kind === "task" ? "New task" : "New lesson",
-    heading: kind === "task" ? "مهمة جديدة" : "درس جديد",
-    intro: "",
-    body: "",
-    videos: [],
-    moduleId,
-    type: kind === "task" ? "task" : "read",
-    minutes: kind === "task" ? 30 : 5,
-    isNew: false,
-    titleAr: kind === "task" ? "مهمة جديدة" : "درس جديد",
-    titleEn: kind === "task" ? "New task" : "New lesson",
-    introEn: "",
-    bodyEn: "",
-    outcomeAr: "",
-    outcomeEn: "",
-    gateAr: "",
-    gateEn: "",
-    gateRequired: 0,
-    takeawaysAr: [],
-    takeawaysEn: [],
-    lockedUntilEarlier: false,
-  };
-  if (kind === "custom") return base;
-  if (template === "competitors") {
-    return {
-      ...base,
-      ...COMPETITOR_ANALYSIS_LESSON,
-      titleAr: "مهمة: تحليل المنافسين",
-      titleEn: "Field task: competitor analysis",
-      task: competitorAnalysisTask(),
-    };
-  }
-  return { ...base, task: blankTask() };
-}
 
 /**
  * Sales Orientation editor.
@@ -486,123 +418,19 @@ export function OrientationEditor({
 
       <div className="grid items-start gap-5 lg:grid-cols-[19rem_1fr]">
         {/* Lessons */}
-        <nav className="rounded-2xl border border-border/70 bg-card p-2 lg:sticky lg:top-36">
-          <p className="px-2 pb-1.5 pt-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-            Lessons ({lessons.length})
-          </p>
-          <ol className="space-y-0.5">
-            {ordered.map((l, i) => {
-              const active = l.id === lesson?.id;
-              const showModule = i === 0 || ordered[i - 1].moduleId !== l.moduleId;
-              return (
-                <li key={l.id} className="group">
-                  {showModule && (
-                    <p className="px-2 pb-0.5 pt-2 text-[10px] font-bold uppercase tracking-wide text-muted-foreground/80">
-                      Module {moduleTitle(l.moduleId)}
-                    </p>
-                  )}
-                  <div className={cn("flex items-center gap-1 rounded-lg pe-1 transition-colors", active ? "bg-primary/10" : "hover:bg-muted")}>
-                    <button
-                      type="button"
-                      onClick={() => setActiveId(l.id)}
-                      className={cn("flex min-w-0 flex-1 items-center gap-2 px-2 py-2 text-start text-sm", active && "font-medium text-primary")}
-                    >
-                      <span
-                        className={cn(
-                          "grid size-5 shrink-0 place-items-center rounded-md text-[10px] font-bold",
-                          active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
-                        )}
-                      >
-                        {i + 1}
-                      </span>
-                      <span dir="auto" className="min-w-0 flex-1 truncate">
-                        {ar ? l.titleAr : l.titleEn}
-                      </span>
-                      {l.kind === "custom" && <FileText className="size-3 shrink-0 text-muted-foreground" aria-label="Custom lesson" />}
-                      {l.kind === "task" && <ClipboardList className="size-3 shrink-0 text-muted-foreground" aria-label="Task" />}
-                      {l.videos.length > 0 && (
-                        <span className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground">
-                          <Film className="size-3" />
-                          {l.videos.length}
-                        </span>
-                      )}
-                    </button>
-                    <span className={cn("flex shrink-0 items-center", !active && "opacity-0 focus-within:opacity-100 group-hover:opacity-100")}>
-                      <Button type="button" size="icon" variant="ghost" className="size-6" disabled={i === 0} onClick={() => moveLesson(i, -1)} title="Move up">
-                        <ArrowUp className="size-3" />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        className="size-6"
-                        disabled={i === lessons.length - 1}
-                        onClick={() => moveLesson(i, 1)}
-                        title="Move down"
-                      >
-                        <ArrowDown className="size-3" />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        className="size-6 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        disabled={lessons.length <= 1}
-                        onClick={() => removeLesson(l)}
-                        title="Remove lesson"
-                      >
-                        <Trash2 className="size-3" />
-                      </Button>
-                    </span>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button type="button" variant="outline" size="sm" className="mt-2 w-full gap-1.5">
-                <Plus className="size-3.5" /> Add lesson
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-64">
-              <DropdownMenuItem onClick={() => insertLesson(newLesson("custom", lesson?.moduleId ?? "m1"))} className="gap-2">
-                <FileText className="size-4" />
-                <span>
-                  <span className="block text-sm">New lesson</span>
-                  <span className="block text-[11px] text-muted-foreground">Your own text + YouTube videos</span>
-                </span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => insertLesson(newLesson("task", lesson?.moduleId ?? "m5", "competitors"))} className="gap-2">
-                <ClipboardList className="size-4" />
-                <span>
-                  <span className="block text-sm">Task: competitor analysis</span>
-                  <span className="block text-[11px] text-muted-foreground">CPHQ, CIC, Quality &amp; IC diplomas — ready fields</span>
-                </span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => insertLesson(newLesson("task", lesson?.moduleId ?? "m5", "blank"))} className="gap-2">
-                <ClipboardList className="size-4" />
-                <span>
-                  <span className="block text-sm">New task</span>
-                  <span className="block text-[11px] text-muted-foreground">Your own form, filled per programme</span>
-                </span>
-              </DropdownMenuItem>
-              {removedBuiltIns.length > 0 && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuLabel className="text-[11px] text-muted-foreground">Restore a removed lesson</DropdownMenuLabel>
-                  {removedBuiltIns.map((d) => (
-                    <DropdownMenuItem key={d.id} onClick={() => restoreBuiltIn(d.id)} className="gap-2">
-                      <Undo2 className="size-4" />
-                      <span className="truncate">{d.titleEn}</span>
-                    </DropdownMenuItem>
-                  ))}
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </nav>
+        <LessonSidebar
+          lessons={lessons}
+          ordered={ordered}
+          lesson={lesson}
+          ar={ar}
+          moduleTitle={moduleTitle}
+          setActiveId={setActiveId}
+          moveLesson={moveLesson}
+          removeLesson={removeLesson}
+          insertLesson={insertLesson}
+          removedBuiltIns={removedBuiltIns}
+          restoreBuiltIn={restoreBuiltIn}
+        />
 
         {lesson ? (
           <div className="min-w-0 space-y-5">
@@ -764,104 +592,22 @@ export function OrientationEditor({
             )}
 
             {/* Modules */}
-            <Card title={`Modules (${modules.length})`} hint="Titles in both languages · deleting a module moves its lessons, it never deletes them">
-              <ol className="space-y-2">
-                {modules.map((m, i) => {
-                  const count = lessons.filter((l) => l.moduleId === m.id).length;
-                  const check = editedContent.moduleChecks?.[m.id];
-                  const questions = check?.questions.length ?? 0;
-                  return (
-                    <li key={m.id} className="rounded-xl border border-border/70 p-2.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-muted text-xs font-bold">{i + 1}</span>
-                      <Input
-                        dir="ltr"
-                        value={m.title.en}
-                        placeholder="Title (English)"
-                        onChange={(e) => renameModule(m.id, "en", e.target.value)}
-                        className={cn("h-8 min-w-[10rem] flex-1", !m.title.en.trim() && "border-destructive")}
-                      />
-                      <Input
-                        dir="rtl"
-                        value={m.title.ar}
-                        placeholder="العنوان بالعربي"
-                        onChange={(e) => renameModule(m.id, "ar", e.target.value)}
-                        className={cn("h-8 min-w-[10rem] flex-1", !m.title.ar.trim() && "border-destructive")}
-                      />
-                      <span className="w-20 text-xs text-muted-foreground">
-                        {count} lesson{count === 1 ? "" : "s"}
-                      </span>
-                      <Button type="button" size="icon" variant="ghost" className="size-8" disabled={i === 0} onClick={() => moveModule(i, -1)} title="Move up">
-                        <ArrowUp className="size-3.5" />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        className="size-8"
-                        disabled={i === modules.length - 1}
-                        onClick={() => moveModule(i, 1)}
-                        title="Move down"
-                      >
-                        <ArrowDown className="size-3.5" />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        disabled={modules.length <= 1}
-                        onClick={() => deleteModule(m.id)}
-                        title="Delete module"
-                      >
-                        <Trash2 className="size-3.5" />
-                      </Button>
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border/60 pt-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant={openCheck === m.id ? "secondary" : "outline"}
-                        className="h-8 gap-1.5"
-                        aria-expanded={openCheck === m.id}
-                        onClick={() => setOpenCheck(openCheck === m.id ? null : m.id)}
-                      >
-                        <ClipboardList className="size-3.5" />
-                        Module check · {questions} question{questions === 1 ? "" : "s"} ({ar ? "Arabic" : "English"})
-                      </Button>
-                      <span className="text-[11px] text-muted-foreground">
-                        {questions ? "Shown at the end of this module; passing it completes the module." : "No questions — no check for this module."}
-                      </span>
-                    </div>
-                    {openCheck === m.id && (
-                      <div className="mt-3 rounded-xl bg-muted/40 p-3">
-                        <FieldsEditor
-                          key={`${m.id}-${lang}`}
-                          fields={moduleCheckFields}
-                          value={(check ?? { passPercent: 70, questions: [] }) as unknown as Record<string, unknown>}
-                          onChange={(next) => {
-                            const update = (cur: SalesOrientationContent): SalesOrientationContent => ({
-                              ...cur,
-                              moduleChecks: { ...(cur.moduleChecks ?? {}), [m.id]: next as unknown as ModuleCheck },
-                            });
-                            if (ar) setContent(update);
-                            else setContentEn(update);
-                            touch();
-                          }}
-                        />
-                      </div>
-                    )}
-                    </li>
-                  );
-                })}
-              </ol>
-              <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={addModule}>
-                <Plus className="size-3.5" /> Add module
-              </Button>
-              <p className="text-[11px] text-muted-foreground">
-                Put lessons into a module with each lesson&apos;s <b>Module</b> setting, or move a lesson past the edge of its module in the list.
-              </p>
-            </Card>
+            <ModulesCard
+              modules={modules}
+              lessons={lessons}
+              editedContent={editedContent}
+              lang={lang}
+              ar={ar}
+              openCheck={openCheck}
+              setOpenCheck={setOpenCheck}
+              renameModule={renameModule}
+              moveModule={moveModule}
+              deleteModule={deleteModule}
+              addModule={addModule}
+              setContent={setContent}
+              setContentEn={setContentEn}
+              touch={touch}
+            />
 
             {/* Training-wide settings */}
             <Card title="Training settings" hint="Shared by every lesson">
@@ -891,290 +637,5 @@ export function OrientationEditor({
         )}
       </div>
     </div>
-  );
-}
-
-function Card({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <section className="space-y-3 rounded-2xl border border-border/70 bg-card p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-heading text-sm font-bold">{title}</h2>
-        {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function FieldLabel({ label, hint }: { label: string; hint?: string }) {
-  return (
-    <span className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3">
-      <span className="text-xs font-semibold">{label}</span>
-      {hint && <span className="text-[11px] text-muted-foreground">{hint}</span>}
-    </span>
-  );
-}
-
-function TextField({
-  label,
-  hint,
-  value,
-  onChange,
-  dir = "auto",
-}: {
-  label: string;
-  hint?: string;
-  value: string;
-  onChange: (v: string) => void;
-  dir?: "ltr" | "rtl" | "auto";
-}) {
-  return (
-    <label className="block">
-      <FieldLabel label={label} hint={hint} />
-      <Input dir={dir} value={value} onChange={(e) => onChange(e.target.value)} />
-    </label>
-  );
-}
-
-function AreaField({
-  label,
-  hint,
-  value,
-  onChange,
-  onBlur,
-  rows,
-  dir = "auto",
-}: {
-  label: string;
-  hint?: string;
-  value: string;
-  onChange: (v: string) => void;
-  onBlur?: (v: string) => void;
-  rows: number;
-  dir?: "ltr" | "rtl" | "auto";
-}) {
-  return (
-    <label className="block">
-      <FieldLabel label={label} hint={hint} />
-      <Textarea
-        dir={dir}
-        rows={rows}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onBlur={onBlur ? (e) => onBlur(e.target.value) : undefined}
-        className="leading-relaxed"
-      />
-    </label>
-  );
-}
-
-function NumberField({
-  label,
-  hint,
-  value,
-  min,
-  max,
-  onChange,
-}: {
-  label: string;
-  hint?: string;
-  value: number;
-  min: number;
-  max: number;
-  onChange: (v: number) => void;
-}) {
-  return (
-    <label className="block">
-      <FieldLabel label={label} hint={hint} />
-      <Input
-        type="number"
-        dir="ltr"
-        min={min}
-        max={max}
-        value={value}
-        onChange={(e) => {
-          const n = Math.round(Number(e.target.value));
-          onChange(Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min);
-        }}
-        className="w-32"
-      />
-    </label>
-  );
-}
-
-function SelectField({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: { value: string; label: string }[];
-  onChange: (v: string) => void;
-}) {
-  return (
-    <label className="block">
-      <FieldLabel label={label} />
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-/** A lesson's YouTube videos: paste a link, title it in both languages, reorder, preview, remove. */
-function VideosCard({
-  videos,
-  onChange,
-}: {
-  videos: OrientationVideo[];
-  onChange: (videos: OrientationVideo[]) => void;
-}) {
-  const [url, setUrl] = React.useState("");
-  const [title, setTitle] = React.useState("");
-  const [preview, setPreview] = React.useState<string | null>(null);
-
-  const add = () => {
-    const clean = url.trim();
-    // A VdoCipher video is private: its 32-character id is the whole address,
-    // which is why this accepts a bare id where YouTube needs a full link.
-    const vdo = vdoCipherId(clean);
-    const isYouTube = !!youTubeId(clean) && /^https:\/\//i.test(clean);
-    if (!vdo && !isYouTube) {
-      toast.error("Paste a YouTube link (https://youtu.be/…) or a 32-character VdoCipher video id.");
-      return;
-    }
-    onChange([
-      ...videos,
-      {
-        id: newId(),
-        title: title.trim(),
-        titleAr: "",
-        provider: vdo ? "vdocipher" : "youtube",
-        url: vdo ?? clean,
-        duration: "",
-      },
-    ]);
-    setUrl("");
-    setTitle("");
-  };
-
-  const move = (i: number, dir: -1 | 1) => {
-    const j = i + dir;
-    if (j < 0 || j >= videos.length) return;
-    const next = [...videos];
-    [next[i], next[j]] = [next[j], next[i]];
-    onChange(next);
-  };
-
-  const patch = (id: string, p: Partial<OrientationVideo>) => onChange(videos.map((x) => (x.id === id ? { ...x, ...p } : x)));
-
-  return (
-    <Card title={`Videos (${videos.length})`} hint="YouTube links or VdoCipher ids — watched videos count towards video lessons, in this order">
-      {videos.length > 0 && (
-        <ul className="space-y-2">
-          {videos.map((v, i) => (
-            <li key={v.id} className="space-y-2 rounded-xl border border-border/70 p-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <Input
-                  dir="ltr"
-                  value={v.title}
-                  placeholder="Title (English)"
-                  onChange={(e) => patch(v.id, { title: e.target.value })}
-                  className="h-8 min-w-[10rem] flex-1"
-                />
-                <Input
-                  dir="rtl"
-                  value={v.titleAr ?? ""}
-                  placeholder="العنوان بالعربي"
-                  onChange={(e) => patch(v.id, { titleAr: e.target.value })}
-                  className="h-8 min-w-[10rem] flex-1"
-                />
-                <Input
-                  dir="ltr"
-                  value={v.duration ?? ""}
-                  placeholder="5:12"
-                  onChange={(e) => patch(v.id, { duration: e.target.value })}
-                  className="h-8 w-20"
-                  title="Running time (optional)"
-                />
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Input
-                  dir="ltr"
-                  value={v.url}
-                  onChange={(e) => patch(v.id, { url: e.target.value })}
-                  className={cn("h-8 min-w-[14rem] flex-1 text-xs", !youTubeId(v.url) && "border-destructive")}
-                  title="YouTube link"
-                />
-                <Button type="button" size="sm" variant="ghost" className="h-8 gap-1" onClick={() => setPreview(preview === v.id ? null : v.id)}>
-                  <Eye className="size-3.5" /> {preview === v.id ? "Hide" : "Preview"}
-                </Button>
-                <Button type="button" size="icon" variant="ghost" className="size-8" disabled={i === 0} onClick={() => move(i, -1)} title="Move up">
-                  <ArrowUp className="size-3.5" />
-                </Button>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="size-8"
-                  disabled={i === videos.length - 1}
-                  onClick={() => move(i, 1)}
-                  title="Move down"
-                >
-                  <ArrowDown className="size-3.5" />
-                </Button>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                  onClick={() => onChange(videos.filter((x) => x.id !== v.id))}
-                  title="Delete video"
-                >
-                  <Trash2 className="size-3.5" />
-                </Button>
-              </div>
-              {!youTubeId(v.url) && <p className="text-[11px] text-destructive">Not a valid YouTube link — it won&apos;t be saved.</p>}
-              {preview === v.id && youTubeId(v.url) && (
-                <div className="max-w-xl">
-                  <VideoFrame video={{ id: v.id, url: v.url, title: v.title }} />
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className="space-y-2 rounded-xl bg-muted/40 p-3">
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Input
-            dir="ltr"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                add();
-              }
-            }}
-            placeholder="https://www.youtube.com/watch?v=…  or  https://youtu.be/…"
-            className="sm:flex-[3]"
-          />
-          <Input dir="ltr" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title (optional)" className="sm:flex-[2]" />
-          <Button type="button" className="gap-1.5" onClick={add} disabled={!url.trim()}>
-            <Plus className="size-4" /> Add video
-          </Button>
-        </div>
-        <p className="text-[11px] text-muted-foreground">
-          Upload the recording to YouTube first — <b>Unlisted</b> keeps it off search while still playing here — then paste its link.
-        </p>
-      </div>
-    </Card>
   );
 }

@@ -9,7 +9,6 @@ import {
   StickyNote,
   ArrowRightLeft,
   FileText,
-  ChevronDown,
   Pin,
   CalendarDays,
   Copy,
@@ -20,18 +19,18 @@ import {
   Upload,
   GraduationCap,
   CheckCircle2,
-  GitBranch,
-  ChevronRight,
-  ArrowLeft,
-  Check,
   Loader2,
   Download,
   Pencil,
 } from "lucide-react";
 import { toast } from "sonner";
-
 import { Link } from "@/i18n/navigation";
-import type { Lead, PipelineStage, ActivityKind, FollowUpStatus } from "@/lib/db/crm";
+import type {
+  Lead,
+  PipelineStage,
+  ActivityKind,
+  FollowUpStatus,
+} from "@/lib/db/crm";
 import type { GroupCategoryRow, GroupSubcategoryRow } from "@/lib/dal/groups";
 import { dal } from "@/lib/dal";
 import { STAGE_MAP } from "@/lib/crm/map-lead";
@@ -44,39 +43,51 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
 } from "@/components/ui/dialog";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-  DropdownMenuLabel, DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu";
 import { PriorityBadge } from "./lead-badges";
 import { PaymentCard, PaymentCardEmpty } from "./payment-card";
 import { AssignPipelineTrigger } from "./assign-pipeline-dialog";
 import { LeadPaymentTab } from "./lead-payment-tab";
 import { LeadTransitionModal, type TransitionLogData } from "./lead-transition-modal";
+import { usePipelineStages } from "@/hooks/use-pipeline-stages";
+import { useAuth } from "@/store";
+import { PipelineStageList, PipelineStatusMenu } from "@/features/crm/components/lead-detail/pipeline-status-menu";
 
 const GATED_STAGES = ["contacted", "enrolled", "lost"] as const;
+
 type GatedStage = (typeof GATED_STAGES)[number];
+
 const isGated = (stageKey: string): stageKey is GatedStage =>
   (GATED_STAGES as readonly string[]).includes(stageKey);
-import { usePipelineStages } from "@/hooks/use-pipeline-stages";
-import { STAGE_LABEL_KEY } from "../lib/maps";
-import { useAuth } from "@/store";
 
 const ACTIVITY_ICON: Record<ActivityKind, React.ElementType> = {
   call: Phone, whatsapp: MessageCircle, email: Mail, note: StickyNote, stage: ArrowRightLeft, form: FileText,
 };
-
-/** Backend logs stage moves as the raw string "Stage changed to <stageKey>".
- * Turn that into a friendly, translated label (falls back to a prettified key
- * for custom-pipeline stages). Other activity text is returned unchanged. */
-const prettifyStage = (k: string) => k.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
 /** Exact date + time for an activity, localized. */
 function fmtDateTime(iso: string | undefined, locale: string): string {
@@ -88,17 +99,6 @@ function fmtDateTime(iso: string | undefined, locale: string): string {
     timeStyle: "short",
   }).format(d);
 }
-function displayActivityText(
-  text: string,
-  t: (k: string, vals?: Record<string, string>) => string,
-  tr: (k: string) => string,
-): string {
-  const m = text.match(/^Stage changed to\s+(.+)$/i);
-  if (!m) return text;
-  const key = m[1].trim();
-  const label = STAGE_LABEL_KEY[key] ? tr(STAGE_LABEL_KEY[key]) : prettifyStage(key);
-  return t("pipelineMovedTo", { stage: label });
-}
 
 const FOLLOWUP_STYLE: Record<FollowUpStatus, string> = {
   overdue: "bg-destructive/12 text-destructive",
@@ -106,8 +106,6 @@ const FOLLOWUP_STYLE: Record<FollowUpStatus, string> = {
   upcoming: "bg-chart-3/15 text-chart-3",
   done: "bg-success/15 text-success",
 };
-
-type PipelineStageList = { id: string; title: string; stages: { key: string; name: string }[] };
 
 export function LeadDetail({
   lead: initial,
@@ -777,117 +775,5 @@ function Field({ label, value }: { label: string; value: string }) {
       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
       <p className="font-medium">{value}</p>
     </div>
-  );
-}
-
-/** Colored status dot keyed off the backend stage key/name. */
-function stageDot(key: string, name: string): string {
-  const k = `${key} ${name}`.toLowerCase();
-  if (k.includes("lost")) return "bg-destructive";
-  if (k.includes("enrol")) return "bg-success";
-  if (k.includes("wait") || k.includes("payment")) return "bg-warning";
-  if (k.includes("contact") || k.includes("qualif")) return "bg-chart-2";
-  return "bg-muted-foreground/60";
-}
-
-/**
- * Two-level "Pipeline Status" control: the lead can belong to several pipelines,
- * so the menu first lets you pick a pipeline, then a stage *within* that pipeline
- * (matching the backend's per-pipeline stage model). Selecting a stage moves the
- * lead in that specific pipeline.
- */
-function PipelineStatusMenu({
-  pipelines,
-  pipelineStages,
-  fallbackLabel,
-  onMove,
-  t,
-}: {
-  pipelines: { id: string; title: string; stage: string }[];
-  pipelineStages: PipelineStageList[];
-  fallbackLabel: string;
-  onMove: (pipelineId: string, stageKey: string, stageName: string) => void;
-  t: (key: string, values?: Record<string, number | string>) => string;
-}) {
-  const [open, setOpen] = React.useState(false);
-  const [view, setView] = React.useState<string | null>(null);
-
-  const active = view ? pipelineStages.find((p) => p.id === view) : null;
-  // Resolve names exactly like the pipeline board does: filter the excluded
-  // internal keys ("qualified"/"payment") and apply the CRM-settings name
-  // overlay, then render straight off this list — key and name come from
-  // the same object here, so they can never drift apart like they did
-  // before (when a separate raw-list iteration was re-paired via a lookup
-  // keyed only by `key`, which broke once a stray duplicate stage shifted
-  // the overlay's position-based names — "Enrolled" ended up saving as
-  // "Waiting Payment").
-  const { stages: activeStages } = usePipelineStages(active?.stages);
-
-  const currentStageKey = (id: string) => pipelines.find((p) => p.id === id)?.stage;
-
-  // Trigger button shows the current stage of the lead's primary pipeline,
-  // named using THAT pipeline's own stage list (not an unrelated default
-  // pipeline's), same as the pipeline board resolves names per-pipeline.
-  const primary = pipelines[0];
-  const primaryStages = primary ? pipelineStages.find((p) => p.id === primary.id)?.stages : undefined;
-  const { getDisplayName: getPrimaryDisplayName } = usePipelineStages(primaryStages);
-  const current = primary ? getPrimaryDisplayName(primary.stage) : fallbackLabel;
-
-  return (
-    <DropdownMenu open={open} onOpenChange={(o) => { setOpen(o); if (!o) setView(null); }}>
-      <DropdownMenuTrigger asChild>
-        <Button size="sm" className="gap-1.5">
-          <GitBranch className="size-4" />
-          {t("pipelineStatusLabel")} · {current}
-          <ChevronDown className="size-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
-        {!view ? (
-          <>
-            <DropdownMenuLabel className="text-xs uppercase tracking-wide text-muted-foreground">
-              {t("selectPipeline")}
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {pipelines.length ? (
-              pipelines.map((p) => (
-                <DropdownMenuItem key={p.id} onSelect={(e) => { e.preventDefault(); setView(p.id); }} className="gap-2">
-                  <GitBranch className="size-4 text-muted-foreground" />
-                  {p.title}
-                  <ChevronRight className="ms-auto size-4 opacity-60 rtl:rotate-180" />
-                </DropdownMenuItem>
-              ))
-            ) : (
-              <DropdownMenuItem disabled>{t("noPipeline")}</DropdownMenuItem>
-            )}
-          </>
-        ) : (
-          <>
-            <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setView(null); }} className="gap-2 font-medium">
-              <ArrowLeft className="size-4 rtl:rotate-180" />
-              {active?.title}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            {activeStages.map((s) => {
-              const isCurrent = currentStageKey(view) === s.key;
-              const isLost = `${s.key} ${s.name}`.toLowerCase().includes("lost");
-              const displayName = s.name;
-              return (
-                <DropdownMenuItem
-                  key={s.key}
-                  disabled={isCurrent}
-                  onSelect={() => onMove(view, s.key, displayName)}
-                  className={cn("gap-2", isLost && "text-destructive focus:text-destructive")}
-                >
-                  <span className={cn("size-2 rounded-full", stageDot(s.key, s.name))} />
-                  {displayName}
-                  {isCurrent && <Check className="ms-auto size-4 text-primary" />}
-                </DropdownMenuItem>
-              );
-            })}
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
   );
 }

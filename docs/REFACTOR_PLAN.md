@@ -268,7 +268,14 @@ Tick items as they land so a new session can resume here. Every step = small com
   - **Not checked:** against the real backend with a real login. An endpoint that fails today without anyone seeing it will now show the alert. Click through the console before deploying. Lists fetched in the browser still handle errors their own way.
   - [x] `/student/payment-methods` listed an invented Visa, Mastercard and bank account to every student. Removed with its menu link and sample data at the owner's request and **deployed from `master`** (`236cf6e`, 2026-12-16), then merged back here.
   - **Finding, not changed, live today:** some pages still read the sample data in `lib/db`: `/student/favorites`, `/admin/quizzes`, `/admin/assignments`, `/staff/my-groups` and the instructor area.
-- [ ] 4.5 Admin: merge duplicated builders and forms; split the files over 800 lines
+- [x] 4.5 Admin: merge duplicated builders and forms; split the files over 800 lines
+  - **Merged:** the category and subcategory forms (`taxonomy-form.tsx`); the email and WhatsApp automation builders (canvas, panels and step logic in `components/shared/automation-flow/`); the CRM Office "Links" and "WhatsApp" tabs (`office-links.tsx`); the author-applications and vacancy-applications queues (`components/shared/review-queue.tsx`).
+  - **Split:** the six component files over 800 lines (WhatsApp marketing 1,658, orientation editor 1,180, campaign wizard 1,004, email marketing 943, article builder 900, lead detail 893); all are now under 800. `course-content.ts` and `sales-orientation.ts` are still larger: they are content, handled by 4.7.
+  - Moved code keeps its old layout on purpose. Running prettier over it pushes files back over 800 lines, and wrapping a line that holds `&amp;` made the Next compiler drop the space before the text (caught by the comparison).
+  - Verified against a local mock API, before and after: 194 admin screen states (markup, messages, requests sent) match, except one intended change below. Voice-note recording and the pipeline menu checked separately on the new build; 90 smoke tests.
+  - **One visible change:** the category edit button said "Create Category"; it now says "Save Changes", like the subcategory form.
+  - **Not checked:** against the real backend with a real login; the stage submenu of the pipeline menu; the dialogs inside the WhatsApp Templates and Campaigns tabs; steps 3–4 of the campaign wizard (their code was not moved).
+  - **Findings, not changed, live today:** (1) editing a category or subcategory loads only the English FAQ text and saves it into both languages, so saving overwrites existing Arabic FAQs; (2) the "Reset" button on those forms does nothing; (3) emptying a field while editing does not clear it; (4) WhatsApp contact search by name never filters; (5) the email campaign wizard throws React error #418 on load (seen on the mock build, cause not looked into).
 - [ ] 4.6 `admin/crm/leads` vs `staff/leads` shared route components
 - [ ] 4.7 Move structured content (FAQs, menus, pricing) to `content/`
 - [ ] 4.8 Replace `any` in the mappers with real types, area by area
