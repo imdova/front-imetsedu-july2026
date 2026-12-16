@@ -276,7 +276,8 @@ Tick items as they land so a new session can resume here. Every step = small com
   - **One visible change:** the category edit button said "Create Category"; it now says "Save Changes", like the subcategory form.
   - **Not checked:** against the real backend with a real login; the stage submenu of the pipeline menu; the dialogs inside the WhatsApp Templates and Campaigns tabs; steps 3–4 of the campaign wizard (their code was not moved).
   - **Findings:** (1) intended, not a bug: the category and subcategory forms have one English FAQ box and save it into both languages. The owner does not want Arabic questions, and `/category/[slug]` shows the English ones on both languages (`master` 2026-12-16, merged here). Not changed, live today: (2) the "Reset" button on those forms does nothing; (3) emptying a field while editing does not clear it; (4) WhatsApp contact search by name never filters; (5) the email campaign wizard throws React error #418 on load (seen on the mock build, cause not looked into).
-- [ ] 4.6 `admin/crm/leads` vs `staff/leads` shared route components
+- [x] 4.6 `admin/crm/leads` vs `staff/leads`: the eight route files are thin wrappers around `features/crm/components/lead-screens/` (list, detail, new/edit form). Behaviour unchanged.
+  - **Finding, not changed, live today:** the new and edit lead pages have no permission check, and the edit page has no ownership check: a staff member with no CRM permission can open `/staff/leads/<id>/edit` for someone else's lead and see it. The backend does not scope `GET /crm/leads/:id` to the counselor either.
 - [ ] 4.7 Move structured content (FAQs, menus, pricing) to `content/`
 - [ ] 4.8 Replace `any` in the mappers with real types, area by area
 - [ ] 4.9 Remove verified dead code and `next-themes` (only after a repo-wide usage check)
