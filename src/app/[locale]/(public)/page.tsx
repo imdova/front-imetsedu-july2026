@@ -1,5 +1,4 @@
 import {
-  ArrowRight,
   GraduationCap,
   Users,
   BookOpen,
@@ -8,10 +7,8 @@ import {
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { Link } from "@/i18n/navigation";
 import { dal } from "@/lib/dal";
-import { Button } from "@/components/ui/button";
-import { CourseCard } from "@/features/marketing/components/course-card";
+import { FeaturedCoursesSection } from "@/features/marketing/components/featured-courses-section";
 import { MarketingHero } from "@/features/marketing/components/marketing-hero";
 import { ExploreCohortsSection } from "@/features/marketing/components/explore-cohorts-section";
 import { HealthcareFacultySection } from "@/features/marketing/components/healthcare-faculty-section";
@@ -34,7 +31,6 @@ import {
 } from "@/features/marketing/components/home-marketing-sections";
 import { brandedTitle, metaDescription, seoAlternates, socialMeta } from "@/lib/seo";
 import { resolveSeoMetadata } from "@/lib/public-seo";
-import { toCourseCardData } from "@/features/marketing/lib/course-card-data";
 
 /** Home. Listing content, so a short window. Cleared early by the cache tags on its data. */
 export const revalidate = 600;
@@ -103,15 +99,7 @@ export default async function HomePage({
 
       <TrustedBySection />
 
-      {/* Featured courses */}
-      <Section title={t("featuredTitle")} subtitle={t("featuredSubtitle")}
-        action={<Button asChild variant="ghost" className="gap-1.5"><Link href="/courses">{t("viewAllCourses")}<ArrowRight className="size-4 rtl:rotate-180" /></Link></Button>}>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {courses.map((c) => (
-            <CourseCard key={c.id} course={toCourseCardData(c)} />
-          ))}
-        </div>
-      </Section>
+      <FeaturedCoursesSection courses={courses} />
 
       {/* Why Choose IMETS — photo + value cards */}
       <WhyChooseImetsSection />
@@ -153,46 +141,5 @@ export default async function HomePage({
 
       <CareerCtaSection />
     </>
-  );
-}
-
-function Heading({ title, subtitle }: { title: string; subtitle?: string }) {
-  return (
-    <div className="space-y-2.5">
-      <h2 className="text-balance font-heading text-2xl font-bold tracking-[-0.01em] text-[#0a2f7a] sm:text-3xl lg:text-[2rem]">
-        {title}
-      </h2>
-      {subtitle && <p className="max-w-2xl text-pretty leading-relaxed text-muted-foreground">{subtitle}</p>}
-    </div>
-  );
-}
-
-function Section({
-  title,
-  subtitle,
-  action,
-  centered,
-  children,
-}: {
-  title: string;
-  subtitle?: string;
-  action?: React.ReactNode;
-  centered?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14 lg:px-8">
-      <div
-        className={
-          centered
-            ? "mx-auto max-w-2xl text-center"
-            : "flex items-end justify-between gap-4"
-        }
-      >
-        <Heading title={title} subtitle={subtitle} />
-        {action}
-      </div>
-      <div className="mt-8">{children}</div>
-    </section>
   );
 }
