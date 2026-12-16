@@ -6,6 +6,9 @@ import { cn } from "@/lib/utils";
 
 type Lang = "ar" | "en";
 
+/** Last moment of the current 50% offer, Cairo time. The banner is not shown after it. */
+const OFFER_ENDS_AT = "2027-01-15T23:59:59+02:00";
+
 const toArabicDigits = (s: string) => s.replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 
 /** Zero-padded countdown number in the requested language's digits. */
@@ -23,8 +26,8 @@ const COPY = {
     desc: "احجز مقعدك قبل انتهاء العدّاد واحصل على الدبلومة كاملة بنصف السعر — العرض ينتهي قريبًا.",
     save: "وفّر ٥٠٪",
     saveLong: "وفّر ٥٠٪ على رسوم الكورس",
-    endsIn: "ينتهي العرض خلال",
-    units: ["ساعة", "دقيقة", "ثانية"],
+    endsOn: "ينتهي العرض يوم",
+    units: ["يوم", "ساعة", "دقيقة", "ثانية"],
     cta: "احجز الآن بخصم ٥٠٪",
     footnote: "السعر يشمل المنهج كاملًا وبنك الأسئلة والامتحان المحاكي.",
   },
@@ -36,8 +39,8 @@ const COPY = {
     desc: "Book your seat before the timer runs out and get the full program at half price — the offer ends soon.",
     save: "Save 50%",
     saveLong: "Save 50% on the course fee",
-    endsIn: "Offer ends in",
-    units: ["Hours", "Minutes", "Seconds"],
+    endsOn: "Offer ends",
+    units: ["Days", "Hours", "Minutes", "Seconds"],
     cta: "Book now — 50% off",
     footnote: "Includes the full curriculum, question bank and mock exam.",
   },
@@ -46,10 +49,8 @@ const COPY = {
 interface DiscountCountdownProps {
   /** UI language for the banner (labels + digits). */
   lang?: Lang;
-  /** Length of the offer window, in hours. */
-  hours?: number;
-  /** localStorage key holding this visitor's offer deadline. */
-  storageKey?: string;
+  /** When the offer ends, as an ISO date with its UTC offset. */
+  endsAt?: string;
   /** Original price (struck through), pre-formatted. */
   priceWas?: string;
   /** Discounted price, pre-formatted. */
@@ -58,21 +59,17 @@ interface DiscountCountdownProps {
   /** Show the price row (was/now/save). Set false to advertise the offer without prices. */
   showPrice?: boolean;
   ctaHref?: string;
+  /** Classes of the outer band; it disappears together with the banner. */
   className?: string;
 }
 
 /**
- * "Smart" limited-time discount banner with a live countdown.
- *
- * The deadline is stored per visitor in localStorage, so the timer keeps
- * counting down across reloads instead of resetting to the full window on every
- * page view. When it reaches zero it recycles to a fresh window, keeping the
- * offer credibly "live" without inventing a fixed calendar date.
+ * Limited-time discount banner counting down to one fixed date, the same for
+ * every visitor. Once the date has passed it renders nothing.
  */
 export function DiscountCountdown({
   lang = "ar",
-  hours = 7,
-  storageKey = "imets_offer_deadline",
+  endsAt = OFFER_ENDS_AT,
   priceWas = "٩٬٠٠٠",
   priceNow = "٤٬٥٠٠",
   currency = "جنيه",
@@ -83,47 +80,40 @@ export function DiscountCountdown({
   const t = COPY[lang];
   const isRtl = lang === "ar";
   const Chevron = isRtl ? ChevronLeft : ChevronRight;
-  const windowMs = hours * 60 * 60 * 1000;
-  // Starts null on the server + first client render (= full window) to avoid a
-  // hydration mismatch; the real remaining time is computed in the effect.
+  const end = Date.parse(endsAt);
+  const endDate = new Intl.DateTimeFormat(isRtl ? "ar-EG" : "en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Africa/Cairo",
+  }).format(end);
+  // null on the server and the first client render, so both produce the same
+  // markup; the real remaining time is computed in the effect.
   const [remaining, setRemaining] = React.useState<number | null>(null);
 
   React.useEffect(() => {
-    const resolveDeadline = () => {
-      const now = Date.now();
-      const stored = Number(window.localStorage.getItem(storageKey));
-      if (!stored || Number.isNaN(stored) || stored <= now) {
-        const fresh = now + windowMs;
-        window.localStorage.setItem(storageKey, String(fresh));
-        return fresh;
-      }
-      return stored;
-    };
-
-    let deadline = resolveDeadline();
-    const tick = () => {
-      const now = Date.now();
-      let diff = deadline - now;
-      if (diff <= 0) {
-        deadline = now + windowMs; // recycle so the offer stays live
-        window.localStorage.setItem(storageKey, String(deadline));
-        diff = windowMs;
-      }
-      setRemaining(diff);
-    };
+    const tick = () => setRemaining(Math.max(0, end - Date.now()));
 
     tick();
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
-  }, [storageKey, windowMs]);
+  }, [end]);
 
-  const total = remaining ?? windowMs;
-  const h = Math.floor(total / 3_600_000);
-  const m = Math.floor((total % 3_600_000) / 60_000);
-  const s = Math.floor((total % 60_000) / 1000);
+  if (remaining === 0) return null;
+
+  const left =
+    remaining === null
+      ? null
+      : [
+          Math.floor(remaining / 86_400_000),
+          Math.floor((remaining % 86_400_000) / 3_600_000),
+          Math.floor((remaining % 3_600_000) / 60_000),
+          Math.floor((remaining % 60_000) / 1000),
+        ];
 
   return (
-    <section dir={isRtl ? "rtl" : "ltr"} className={cn("mx-auto max-w-6xl px-4 sm:px-6 lg:px-8", className)}>
+    <div className={className}>
+    <section dir={isRtl ? "rtl" : "ltr"} className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
       <div className="relative overflow-hidden rounded-3xl bg-[radial-gradient(ellipse_120%_90%_at_50%_-10%,#1e6ef0_0%,#0b3fa8_42%,#051a4a_100%)] p-6 text-white shadow-xl ring-1 ring-white/10 sm:p-10">
         {/* ambient gold glow */}
         <div className="pointer-events-none absolute -left-16 -top-20 size-56 rounded-full bg-[#f4c430]/25 blur-3xl" />
@@ -157,16 +147,16 @@ export function DiscountCountdown({
           {/* countdown + CTA */}
           <div className="space-y-4">
             <p className="flex items-center justify-center gap-2 text-sm font-semibold text-white/80">
-              <Clock className="size-4" /> {t.endsIn}
+              <Clock className="size-4" /> {t.endsOn} {endDate}
             </p>
-            <div className="flex justify-center gap-3" dir="ltr">
-              {([[h, t.units[0]], [m, t.units[1]], [s, t.units[2]]] as const).map(([v, label]) => (
+            <div className="mx-auto grid max-w-sm grid-cols-4 gap-2 sm:gap-3" dir="ltr">
+              {t.units.map((label, i) => (
                 <div
                   key={label}
-                  className="min-w-[76px] rounded-2xl bg-white/10 px-3 py-3 text-center ring-1 ring-white/15 backdrop-blur"
+                  className="rounded-2xl bg-white/10 px-0.5 py-3 text-center ring-1 ring-white/15 backdrop-blur sm:px-2"
                 >
-                  <span className="block font-mono text-3xl font-extrabold tabular-nums text-white">
-                    {fmt(v, lang)}
+                  <span className="block font-mono text-2xl font-extrabold tabular-nums text-white sm:text-3xl">
+                    {left ? fmt(left[i], lang) : "--"}
                   </span>
                   <span className="mt-1 block text-xs text-white/60">{label}</span>
                 </div>
@@ -183,5 +173,6 @@ export function DiscountCountdown({
         </div>
       </div>
     </section>
+    </div>
   );
 }

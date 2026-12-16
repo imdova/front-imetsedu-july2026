@@ -246,9 +246,7 @@ export default async function QualityDiplomaMixPage({ params }: { params: Promis
       </section>
 
       {/* Limited-time discount — kept right under the hero so the offer is seen early */}
-      <div className="bg-gradient-to-b from-white to-blue-50/60 py-8 sm:py-10">
-        <DiscountCountdown lang="en" hours={7} storageKey="quality_diploma_offer_deadline" showPrice={false} ctaHref="#apply" />
-      </div>
+      <DiscountCountdown className="bg-gradient-to-b from-white to-blue-50/60 py-8 sm:py-10" lang="en" showPrice={false} ctaHref="#apply" />
 
       {/* Pain → solution — mirror the ad's problem, then present the fix */}
       <section className="border-y border-blue-100 bg-white">

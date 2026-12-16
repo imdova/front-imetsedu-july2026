@@ -226,9 +226,7 @@ export default async function Cphq2MixPage({ params }: { params: Promise<{ local
       </section>
 
       {/* Limited-time 50% discount + countdown */}
-      <div className="bg-gradient-to-b from-white to-blue-50/60 py-10 sm:py-14">
-        <DiscountCountdown lang="en" hours={7} storageKey="cphq2_offer_deadline" showPrice={false} ctaHref="#apply" />
-      </div>
+      <DiscountCountdown className="bg-gradient-to-b from-white to-blue-50/60 py-10 sm:py-14" lang="en" showPrice={false} ctaHref="#apply" />
 
       {/* Features */}
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">

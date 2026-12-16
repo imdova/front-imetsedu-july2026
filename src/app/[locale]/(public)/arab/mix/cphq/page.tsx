@@ -166,9 +166,7 @@ export default async function CphCloneePage({ params }: { params: Promise<{ loca
       </section>
 
       {/* Limited-time 50% discount + countdown */}
-      <div className="bg-white py-10 sm:py-14">
-        <DiscountCountdown lang="en" hours={7} storageKey="cph_offer_deadline" showPrice={false} ctaHref="#apply" />
-      </div>
+      <DiscountCountdown className="bg-white py-10 sm:py-14" lang="en" showPrice={false} ctaHref="#apply" />
 
       {/* Features */}
       <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
