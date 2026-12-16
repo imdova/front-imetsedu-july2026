@@ -193,7 +193,9 @@ export function SimpleLeadForm({ path, courseName, webhookUrl }: { path: string;
 
           <Field label="WhatsApp" required error={errors.whatsapp} hint="We'll send your study plan here.">
             <div className="flex gap-2">
-              <Select value={form.code} onValueChange={(v) => set("code", v)}>
+              {/* Radix reports "" when the code is set from code before its hidden
+                  native <select> has the options; there is no empty choice to pick. */}
+              <Select value={form.code} onValueChange={(v) => { if (v) set("code", v); }}>
                 <SelectTrigger className="w-28 shrink-0"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {COUNTRY_CODES.map((c) => (
