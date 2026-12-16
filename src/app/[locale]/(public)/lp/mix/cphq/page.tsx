@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import {
-  Star, PlayCircle, CheckCircle2, Award, Users, Clock, BookOpen, GraduationCap,
+  PlayCircle, CheckCircle2, Award, Users, Clock, BookOpen, GraduationCap,
   MessageCircle, BadgeCheck, CalendarDays, Stethoscope, ChevronLeft,
   Layers, ListChecks, ChevronRight, Building2,
   CreditCard, Wallet, Banknote, Landmark, ShieldCheck,
@@ -134,12 +134,6 @@ export default async function CphCloneePage({ params }: { params: Promise<{ loca
             <div className="flex flex-wrap gap-3">
               <a href="#apply" className={cn(BTN, ORANGE)}>ابدأ الآن <ChevronLeft className="size-4" /></a>
               <a href="#apply" className={cn(BTN, "border border-[#0b2545]/20 bg-white text-[#0b2545] shadow-sm hover:bg-[#0b2545]/5")}>واحجز مكانك</a>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-sm text-slate-600">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="flex text-amber-400">{Array.from({ length: 5 }).map((_, i) => <Star key={i} className="size-4 fill-current" />)}</span>
-                <strong className="text-[#0b2545]">٤٫٨</strong> (١٬٣٤٠ تقييم)
-              </span>
             </div>
           </div>
 
