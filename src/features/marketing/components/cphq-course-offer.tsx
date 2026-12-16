@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import {
-  PlayCircle, CheckCircle2, Award, Users, Clock, BookOpen, GraduationCap,
-  MessageCircle, BadgeCheck, CalendarDays, Stethoscope, ChevronLeft,
-  Layers, ListChecks, ChevronRight, Building2,
-  CreditCard, Wallet, Banknote, Landmark, ShieldCheck,
+  CheckCircle2, CalendarDays, Stethoscope, ChevronLeft,
+  Layers, ListChecks, ChevronRight, Building2, CreditCard, ShieldCheck,
 } from "lucide-react";
 
 import { resolveSeoMetadata } from "@/lib/public-seo";
@@ -14,10 +12,13 @@ import { YouTubePlayer } from "@/features/marketing/components/youtube-player";
 import { BrandImage } from "@/components/shared/brand-image";
 import { BRAND } from "@/constants/navigation";
 import { DiscountCountdown } from "@/features/marketing/components/discount-countdown";
-import { StudentVideoReviews, type StudentReviewVideo } from "@/features/marketing/components/student-video-reviews";
+import { StudentVideoReviews } from "@/features/marketing/components/student-video-reviews";
 import { WhatsAppFab } from "@/features/marketing/components/whatsapp-fab";
 import { dal } from "@/lib/dal";
 import { MasterCurriculumAccordion } from "@/features/marketing/components/master-curriculum-accordion";
+import {
+  AUTH, CPHQ_FAQS, CPHQ_FEATURES, PAY_METHODS, STATS, STEPS, STUDENT_VIDEOS,
+} from "@/features/marketing/content/cphq-offer";
 
 /**
  * The CPHQ course offer page, shared by /lp/mix/cphq and /arab/mix/cphq. The two differ only in
@@ -30,67 +31,8 @@ const NAVY = "#0b2545";
 const BTN = "inline-flex items-center justify-center gap-2 rounded-lg px-6 py-3 text-sm font-semibold transition";
 const ORANGE = "bg-[#B8860B] text-white shadow-sm hover:bg-[#9a7209]";
 
-const AUTH = ["NAHQ · CPHQ", "SCFHS", "DHA", "DOH", "QCHP", "Prometric"];
-
-const FEATURES = [
-  { icon: PlayCircle, title: "محاضرات مباشرة على Zoom", body: "بثّ مباشر أسبوعي مع تسجيلات متاحة لمدة ١٢ شهرًا تراجعها وقتما تشاء." },
-  { icon: MessageCircle, title: "دعم بالعربية والإنجليزية", body: "شرح ثنائي اللغة لكل مفهوم — باللغة التي تفهمها بوضوح أكبر." },
-  { icon: BookOpen, title: "+٥٠٠ سؤال محاكاة", body: "بنك أسئلة اختيار من متعدد مع شروح مفصّلة لكل إجابة." },
-  { icon: ClipboardCheckIcon, title: "امتحان محاكاة شامل", body: "اختبار كامل بوقت محدد يحاكي تجربة امتحان CPHQ الحقيقي." },
-  { icon: Users, title: "مجموعة دراسة على واتساب", body: "مجتمع داعم للأسئلة والمتابعة اليومية مع الزملاء والمدرّب." },
-  { icon: Award, title: "شهادة دولية معتمدة", body: "استعداد كامل لاجتياز CPHQ المعتمدة من NAHQ عالميًا." },
-];
-
-const STATS = [
-  { icon: BadgeCheck, value: "92%", label: "First-attempt pass rate" },
-  { icon: Clock, value: "10 weeks", label: "Program duration" },
-  { icon: BookOpen, value: "8 units", label: "Built on the Exam Blueprint" },
-  { icon: GraduationCap, value: "+500", label: "Practice questions" },
-  { icon: Users, value: "+3,200", label: "Practitioners trained" },
-  { icon: Award, value: "15 years", label: "Training experience" },
-];
-
-const STEPS = [
-  { title: "سجّل بياناتك", body: "احجز مقعدك مجانًا في الدفعة القادمة خلال 60 ثانية." },
-  { title: "تأكيد المقعد", body: "يتواصل معك المستشار لتأكيد الأهلية والإجابة عن أسئلتك." },
-  { title: "ابدأ التعلّم", body: "محاضرات مباشرة على Zoom + تسجيلات ومراجعة أسبوعية." },
-  { title: "اجتَز الامتحان", body: "مع دعم متواصل واختبارات محاكية حتى النجاح." },
-];
-
-const PAY_METHODS = [
-  { icon: CreditCard, title: "بطاقات الائتمان", body: "Visa و Mastercard و مدى — دفع فوري وآمن." },
-  { icon: Landmark, title: "تحويل بنكي", body: "حوّل الرسوم مباشرة إلى الحساب البنكي للمعهد." },
-  { icon: Wallet, title: "محافظ إلكترونية", body: "فودافون كاش و InstaPay وغيرها من المحافظ." },
-  { icon: Banknote, title: "الدفع النقدي", body: "ادفع نقدًا في مقر المعهد عند التسجيل." },
-];
-
-// Student video testimonials. Each keeps its natural orientation — set
-// `orientation: "portrait"` for Shorts/vertical clips, "landscape" for normal
-// videos. One video → centered; multiple → centered wrap.
-const STUDENT_VIDEOS: StudentReviewVideo[] = [
-  { id: "dP_Mdn8VJGQ", name: "مراجعة طالب IMETS", role: "تجربة حقيقية", orientation: "portrait" },
-  { id: "ZxFvcJidtII", name: "مراجعة طالب IMETS", role: "تجربة حقيقية", orientation: "portrait" },
-  { id: "vHWOcdf88y4", name: "مراجعة طالب IMETS", role: "تجربة حقيقية", orientation: "landscape" },
-  { id: "aPdec-1kBnQ", name: "مراجعة طالب IMETS", role: "تجربة حقيقية", orientation: "landscape" },
-];
-
-const FAQS = [
-  { q: "ما هي شهادة CPHQ ومن يصدرها؟", a: "هي شهادة Certified Professional in Healthcare Quality الصادرة عن الرابطة الوطنية لجودة الرعاية الصحية (NAHQ) في الولايات المتحدة، وتُعدّ المعيار الذهبي عالميًا لمتخصصي جودة الرعاية الصحية." },
-  { q: "هل أحتاج خبرة قبل الكورس؟", a: "لا يوجد شرط صارم لسنوات الخبرة، لكن أي خلفية في الرعاية الصحية أو الجودة تساعدك. نراجع ملفّك مجانًا ونحدّد لك نقطة البداية المناسبة قبل التسجيل." },
-  { q: "هل الكورس مناسب للأطباء؟", a: "نعم — البرنامج مصمَّم لكل العاملين في الرعاية الصحية، وللأطباء تحديدًا يغطي قيادة الجودة والاعتماد وسلامة المرضى وإدارة البيانات بما يناسب ممارستك السريرية والإدارية." },
-  { q: "هل مناسب للتمريض؟", a: "بالتأكيد — كثير من خريجينا من التمريض. المحتوى يربط مباشرة بسلامة المرضى وتحسين العمليات والاعتماد، ومناسب لمسارات مشرف التمريض وضمان الجودة." },
-  { q: "هل الشهادة معترف بها؟", a: "نعم — CPHQ صادرة عن NAHQ الأمريكية وهي معترف بها دوليًا في المستشفيات والهيئات الصحية والاعتماد (JCI وCBAHI وغيرها)، وتعزّز مسارك في إدارة الجودة." },
-  { q: "هل فيه تقسيط؟", a: "نعم — تقسيط بدون فوائد على ٣ أقساط شهرية متساوية، وتبدأ الدراسة فور دفع القسط الأول." },
-  { q: "هل فيه متابعة بعد انتهاء الكورس؟", a: "نعم — نواصل معك بعد انتهاء البرنامج حتى موعد امتحانك: مراجعات، أسئلة محاكية، ودعم من المدرّب حتى تجتاز CPHQ." },
-  { q: "ما شكل الامتحان وكم مدته؟", a: "امتحان إلكتروني من ١٤٠ سؤال اختيار من متعدد (تتضمن أسئلة تجريبية غير محتسبة) يُؤدّى خلال ٣ ساعات عبر Prometric." },
-  { q: "بأي لغة يُعقد امتحان CPHQ؟", a: "يُعقد الامتحان باللغة الإنجليزية، ولهذا نُقدّم الشرح وبنوك الأسئلة بالعربية والإنجليزية معًا لنجهّزك تمامًا للمصطلحات الإنجليزية." },
-  { q: "بأي لغة يُقدَّم البرنامج؟", a: "بالعربية والإنجليزية — الدروس وبنوك الأسئلة والدعم ثنائية اللغة." },
-  { q: "هل المحاضرات مباشرة أم مسجّلة؟", a: "مباشرة على Zoom أسبوعيًا، مع تسجيلات متاحة لمدة ١٢ شهرًا لمراجعتها وقتما تشاء." },
-  { q: "أين أؤدّي امتحان CPHQ؟", a: "يُقدَّم من NAHQ عبر Prometric، أونلاين أو في مركز اختبار، ونساعدك في التسجيل وتحديد الموعد." },
-  { q: "ما مدة صلاحية الشهادة وكيف أُجدّدها؟", a: "شهادة CPHQ صالحة لمدة سنتين، وتُجدَّد عبر استيفاء ساعات التعليم المستمر المعتمدة (CE) التي تحددها NAHQ." },
-  { q: "ماذا لو لم أجتز الامتحان؟", a: "نوفّر دعمًا متواصلًا واختبارات محاكية حتى تجتاز؛ ويتابع معك المدرّب نقاط ضعفك ويعيد تأهيلك للمحاولة التالية بثقة." },
-  { q: "متى تبدأ الدفعة القادمة؟", a: "تنطلق الدفعة القادمة قريبًا والمقاعد محدودة — سجّل بياناتك ليتواصل معك المستشار بموعد البدء وتفاصيل الجدول." },
-];
+// This page shows the first 15 questions of the shared list.
+const FAQS = CPHQ_FAQS.slice(0, 15);
 
 export async function cphqOfferMetadata(path: string): Promise<Metadata> {
   const admin = await resolveSeoMetadata(path).catch(() => ({} as Metadata));
@@ -183,7 +125,7 @@ export async function CphqCourseOffer({
           <p className="mt-3 text-slate-600">كل ما تحتاجه لاجتياز CPHQ بثقة — في برنامج واحد.</p>
         </div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map((f) => (
+          {CPHQ_FEATURES.map((f) => (
             <div key={f.title} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:shadow-md">
               <div className="grid size-12 place-items-center rounded-xl bg-[#B8860B]/10 text-[#B8860B]"><f.icon className="size-6" /></div>
               <h3 className="mt-4 font-bold text-[#0b2545]">{f.title}</h3>
@@ -348,9 +290,4 @@ export async function CphqCourseOffer({
       <WhatsAppFab phone={WA} message="مرحبًا، أريد الاستفسار عن كورس CPHQ" />
     </div>
   );
-}
-
-/* lucide doesn't export a distinct icon name we need above; alias ClipboardCheck. */
-function ClipboardCheckIcon(props: { className?: string }) {
-  return <CheckCircle2 {...props} />;
 }
