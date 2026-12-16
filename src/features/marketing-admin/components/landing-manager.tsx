@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Plus, Pencil, Trash2, MessageCircle } from "lucide-react";
+import { Plus, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { dal } from "@/lib/dal";
@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/select";
 import { DataTable } from "@/components/shared/data-table/data-table";
 import { useConfirm } from "@/hooks/use-confirm";
+import { ContactMessagesPanel } from "./contact-messages-panel";
 import { timeAgo } from "@/lib/utils/time-ago";
 
 const emptyTestimonial: TestimonialInput = { quote: "", authorName: "", authorTitle: "", videoUrl: "", imageUrl: "", order: 1, isActive: true };
@@ -63,7 +64,7 @@ export function LandingManager({
         <TabsContent value="sponsors"><SponsorsTab initial={initialSponsors} confirm={confirm} /></TabsContent>
         <TabsContent value="insights"><InsightsTab initial={initialInsights} confirm={confirm} /></TabsContent>
         <TabsContent value="newsletter"><NewsletterTab initial={initialSubscribers} confirm={confirm} /></TabsContent>
-        <TabsContent value="contact"><ContactTab initial={initialMessages} confirm={confirm} /></TabsContent>
+        <TabsContent value="contact"><ContactMessagesPanel initial={initialMessages} /></TabsContent>
       </Tabs>
       {Confirmation}
     </div>
@@ -266,46 +267,6 @@ function NewsletterTab({ initial, confirm }: { initial: NewsletterSubscriber[]; 
       columns={columns} data={filtered} pageSize={8}
       toolbar={() => <Input placeholder="Search email or tag…" value={search} onChange={(e) => setSearch(e.target.value)} className="sm:max-w-xs" />}
       emptyState={<div className="text-sm text-muted-foreground">No subscribers.</div>}
-    />
-  );
-}
-
-/* ── Contact messages (read + delete) ── */
-function ContactTab({ initial, confirm }: { initial: ContactMessage[]; confirm: Confirm }) {
-  const [rows, setRows] = React.useState(initial);
-  const [search, setSearch] = React.useState("");
-  const filtered = React.useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return q ? rows.filter((m) => [m.name, m.email, m.message].some((v) => v.toLowerCase().includes(q))) : rows;
-  }, [rows, search]);
-
-  const remove = async (m: ContactMessage) => {
-    if (!(await confirm({ title: "Delete message", description: `From ${m.name}?`, confirmText: "Delete", variant: "destructive" }))) return;
-    const res = await dal.landing.deleteContactMessage(m.id);
-    if (res.ok) { setRows((p) => p.filter((x) => x.id !== m.id)); toast.success("Message deleted"); } else toast.error(res.error);
-  };
-
-  const columns: ColumnDef<ContactMessage>[] = [
-    { accessorKey: "name", header: "From", cell: ({ row }) => <span className="font-medium">{row.original.name}</span> },
-    {
-      id: "contact", header: "Contact",
-      cell: ({ row }) => (
-        <div className="flex flex-col gap-0.5 text-sm">
-          <a href={`mailto:${row.original.email}`} className="text-primary hover:underline">{row.original.email}</a>
-          {row.original.phone && <span className="inline-flex items-center gap-1 text-muted-foreground"><MessageCircle className="size-3" />{row.original.phone}</span>}
-        </div>
-      ),
-    },
-    { accessorKey: "message", header: "Message", cell: ({ row }) => <span className="line-clamp-2 max-w-md text-sm">{row.original.message}</span> },
-    { accessorKey: "createdAt", header: "When", cell: ({ row }) => <span className="text-sm text-muted-foreground">{timeAgo(row.original.createdAt)}</span> },
-    { id: "actions", header: "", cell: ({ row }) => <div className="flex justify-end"><Button variant="ghost" size="sm" onClick={() => remove(row.original)}><Trash2 className="size-4 text-destructive" /></Button></div> },
-  ];
-
-  return (
-    <DataTable
-      columns={columns} data={filtered} pageSize={8}
-      toolbar={() => <Input placeholder="Search name, email, message…" value={search} onChange={(e) => setSearch(e.target.value)} className="sm:max-w-xs" />}
-      emptyState={<div className="text-sm text-muted-foreground">No messages.</div>}
     />
   );
 }

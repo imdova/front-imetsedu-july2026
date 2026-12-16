@@ -377,6 +377,8 @@ export interface CreateLeadInput {
   educationLevel?: string;
   source?: string;
   jobTitle?: string;
+  /** Shown as the pinned note on the lead screen (`data.note`). */
+  note?: string;
   coursesOfInterest?: string[];
   counselorId?: string;
   gender?: "male" | "female";

@@ -424,6 +424,12 @@ export const ADMIN_NAV: NavSection[] = [
         adminOnly: true,
       },
       {
+        titleKey: "contactMessages",
+        href: "/admin/marketing/messages",
+        icon: "Mail",
+        adminOnly: true,
+      },
+      {
         titleKey: "freeCourses",
         href: "/admin/marketing/free-courses",
         icon: "PlayCircle",

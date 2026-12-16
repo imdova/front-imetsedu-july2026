@@ -186,7 +186,10 @@ export const createLead = async (
     counselor: input.counselorId || undefined,
     priority: input.leadType,
     pipeline: input.targetPipeline || undefined,
-    data: input.jobTitle ? { jobTitle: input.jobTitle } : undefined,
+    data:
+      input.jobTitle || input.note
+        ? { jobTitle: input.jobTitle || undefined, note: input.note || undefined }
+        : undefined,
   });
   if (!res.ok) return res;
   try {

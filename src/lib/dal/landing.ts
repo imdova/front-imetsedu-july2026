@@ -231,7 +231,16 @@ export async function deleteSubscriber(id: string): Promise<Result<boolean>> {
   const res = await svc.deleteSubscriber(id);
   return res.ok ? ok(true) : res;
 }
-// Contact messages (read + delete)
+// Contact messages (public send, admin read + delete)
+export async function sendContactMessage(input: {
+  name: string;
+  email: string;
+  message: string;
+  phone?: string;
+}): Promise<Result<boolean>> {
+  const res = await svc.sendContactMessage(input);
+  return res.ok ? ok(true) : res;
+}
 export async function fetchContactMessages(search?: string): Promise<Result<cms.ContactMessage[]>> {
   const res = await svc.listMessages(search);
   return res.ok ? ok(res.data.map(mapMessage)) : res;

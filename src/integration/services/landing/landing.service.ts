@@ -6,7 +6,7 @@ import {
   API_LANDING_TRACK, API_LANDING_PUBLIC_CONFIG, API_FREE_EXAM_CAPTURE, API_LANDING_SUBSCRIBE,
   API_LANDING_TESTIMONIALS, apiLandingTestimonial, API_LANDING_SPONSORS, apiLandingSponsor,
   API_LANDING_INSIGHTS, apiLandingInsight, API_LANDING_NEWSLETTER, apiLandingSubscriber,
-  API_LANDING_CONTACT, apiLandingMessage,
+  API_LANDING_CONTACT, apiLandingMessage, API_LANDING_CONTACT_SEND,
 } from "@integration/constants/api/landing";
 import type {
   LandingPageDto, LandingCategoryDto, ExamLeadDto, LandingStatsDto, ExamLeadStatsDto, EmailLeadsResultDto,
@@ -60,6 +60,9 @@ export const getPublicConfig = (path: string) =>
   });
 export const captureLead = (input: Record<string, unknown>) =>
   api.post<{ _id: string }>(API_FREE_EXAM_CAPTURE, input, { requireAuth: false });
+/** Public "Contact us" message. Accepts repeat senders, unlike lead creation. */
+export const sendContactMessage = (input: { name: string; email: string; message: string; phone?: string }) =>
+  api.post<{ _id: string }>(API_LANDING_CONTACT_SEND, input, { requireAuth: false });
 /** Public newsletter subscribe — auto-joins any group whose linked paths match `path`. */
 export const subscribe = (input: Record<string, unknown>) =>
   api.post<{ _id: string }>(API_LANDING_SUBSCRIBE, input, { requireAuth: false });
