@@ -266,7 +266,8 @@ Tick items as they land so a new session can resume here. Every step = small com
   - Verified on local production builds: 103 pages with the API failing (no crash, no browser errors; the ones without the alert read sample data or have their own message); error, loading and permission screens looked at in EN and AR; a staff member without the permission still gets "not found"; public pages identical except `/instructors`; 90 smoke tests pass.
   - **Side effect:** under `admin/`, `staff/` and `student/`, a "not found" or a server redirect now arrives with status 200 (private, noindex pages).
   - **Not checked:** against the real backend with a real login. An endpoint that fails today without anyone seeing it will now show the alert. Click through the console before deploying. Lists fetched in the browser still handle errors their own way.
-  - **Finding, not changed, live today:** some pages still read the sample data in `lib/db`. `/student/payment-methods` lists an invented Visa, Mastercard and bank account to every student; `/student/favorites`, `/admin/quizzes`, `/admin/assignments`, `/staff/my-groups` and the instructor area are sample data too.
+  - [x] `/student/payment-methods` listed an invented Visa, Mastercard and bank account to every student. Removed with its menu link and sample data at the owner's request and **deployed from `master`** (`236cf6e`, 2026-12-16), then merged back here.
+  - **Finding, not changed, live today:** some pages still read the sample data in `lib/db`: `/student/favorites`, `/admin/quizzes`, `/admin/assignments`, `/staff/my-groups` and the instructor area.
 - [ ] 4.5 Admin: merge duplicated builders and forms; split the files over 800 lines
 - [ ] 4.6 `admin/crm/leads` vs `staff/leads` shared route components
 - [ ] 4.7 Move structured content (FAQs, menus, pricing) to `content/`
