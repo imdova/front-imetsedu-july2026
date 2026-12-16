@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
+import { JOBS, jobPath, openJobs } from "./src/features/jobs/jobs.config";
 import { allImageHosts, imageHost } from "./src/lib/image-hosts";
 
 const nextConfig: NextConfig = {
@@ -27,9 +28,16 @@ const nextConfig: NextConfig = {
           // Full URL to our own origin, origin only to others — analytics keeps
           // working, student paths stop leaking to third parties.
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          // Nothing on this site asks for a camera, a microphone or a location.
+          // Nothing on this site asks for a camera, a microphone or a location,
+          // apart from the job application below.
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
+      },
+      {
+        // The job application records a spoken answer. A later entry wins for
+        // the same key, and it applies to this one page only.
+        source: "/ar/jobs/:slug/apply",
+        headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" }],
       },
     ];
   },
@@ -55,6 +63,11 @@ const nextConfig: NextConfig = {
       { source: "/terms", destination: "/policy/terms", statusCode: 301 },
       { source: "/ar/privacy", destination: "/ar/policy/privacy", statusCode: 301 },
       { source: "/ar/terms", destination: "/ar/policy/terms", statusCode: 301 },
+      // The job pages are Arabic only, and while there is one job the section
+      // opens on it. Temporary (307), query string kept.
+      { source: "/ar/jobs", destination: jobPath((openJobs()[0] ?? JOBS[0]).slug), permanent: false },
+      { source: "/jobs", destination: "/ar/jobs", permanent: false },
+      { source: "/jobs/:path*", destination: "/ar/jobs/:path*", permanent: false },
     ];
   },
   // `IMAGE_HOST` reaches the browser bundle as well as this config, so

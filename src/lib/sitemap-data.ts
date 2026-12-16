@@ -4,6 +4,7 @@ import { localeUrl } from "@/lib/seo";
 import { listGeoCoursePages, geoCoursePath } from "@/features/marketing/lib/geo-course-pages";
 import { listComparisonPages, comparisonPath } from "@/features/marketing/lib/comparison-pages";
 import { revisionDate } from "@/features/blog/lib/revision-date";
+import { openJobs } from "@/features/jobs/jobs.config";
 
 /**
  * Shared sitemap data + XML serialisation.
@@ -192,6 +193,9 @@ export async function collectSitemapRows(): Promise<{
     lastModified: derived[path],
     ...(path === "/blog" ? { locales: blogLocales } : {}),
   }));
+
+  // Our own vacancies, which are written in Arabic only.
+  for (const job of openJobs()) pages.push({ path: `/jobs/${job.slug}`, locales: ["ar"] });
 
   if (catsRes?.ok) for (const c of catsRes.data) pages.push({ path: `/category/${c.slug || c.id}` });
 

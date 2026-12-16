@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { BRAND, BRAND_NAME_AR } from "@/constants/navigation";
 import { BrandImage } from "@/components/shared/brand-image";
 import { SmartImage } from "@/components/shared/smart-image";
+import { JOIN_LINK } from "@/features/jobs/jobs.config";
 
 export async function PublicFooter({ logoLight }: { logoLight?: string }) {
   const locale = await getLocale();
@@ -38,6 +39,8 @@ export async function PublicFooter({ logoLight }: { logoLight?: string }) {
         { label: tm("footerNews"), href: "/blog" },
         { label: tm("footerWriteForUs"), href: "/become-author" },
         { label: tn("navContact"), href: "/contact" },
+        // Our own vacancies. The pages are Arabic only, so the link says so.
+        { ...JOIN_LINK, arabicOnly: true },
       ],
     },
   ];
@@ -76,12 +79,23 @@ export async function PublicFooter({ logoLight }: { logoLight?: string }) {
             <ul className="space-y-2">
               {col.links.map((l) => (
                 <li key={l.label}>
-                  <Link
-                    href={l.href}
-                    className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    {l.label}
-                  </Link>
+                  {"arabicOnly" in l ? (
+                    <a
+                      href={l.href}
+                      lang="ar"
+                      hrefLang="ar"
+                      className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      {l.label}
+                    </a>
+                  ) : (
+                    <Link
+                      href={l.href}
+                      className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      {l.label}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>
