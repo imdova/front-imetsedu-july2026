@@ -4,7 +4,7 @@
   "error:react-hooks/static-components": 1,
   "warning:@next/next/no-img-element": 4,
   "warning:@typescript-eslint/no-unused-expressions": 8,
-  "warning:@typescript-eslint/no-unused-vars": 70,
+  "warning:@typescript-eslint/no-unused-vars": 67,
   "warning:parse": 3,
   "warning:react-hooks/incompatible-library": 2
 }
