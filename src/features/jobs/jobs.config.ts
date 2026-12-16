@@ -91,7 +91,8 @@ function healthcareProgramAdvisor() {
     seo: {
       title: `وظيفة ${type}، ${perDay} | ${title}`,
       description: `وظيفة ${type} في ${school}: ${salary} جنيه لـ ${perDay} + Commission، ${hours}، ${location}.`,
-      ogImage: `/jobs/${numbers.slug}-og.png`,
+      // Not under /jobs: that path redirects to the Arabic pages, files included.
+      ogImage: `/job-share/${numbers.slug}-og.png`,
       applyTitle: `التقديم | وظيفة ${type}، ${perDay} | ${title}`,
     },
     page: {
