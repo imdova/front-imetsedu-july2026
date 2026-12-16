@@ -16,6 +16,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { Inbox } from "lucide-react";
+import { useLocale } from "next-intl";
 
 import {
   Table,
@@ -71,6 +72,7 @@ export function DataTable<TData, TValue>({
   onColumnVisibilityChange,
   headerClassName,
 }: DataTableProps<TData, TValue>) {
+  const locale = useLocale();
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     [],
@@ -165,7 +167,7 @@ export function DataTable<TData, TValue>({
                   {emptyState ?? (
                     <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
                       <Inbox className="size-8 opacity-50" />
-                      <p className="text-sm font-medium">No results found</p>
+                      <p className="text-sm font-medium">{locale === "ar" ? "لا توجد نتائج" : "No results found"}</p>
                     </div>
                   )}
                 </TableCell>

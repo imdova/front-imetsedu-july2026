@@ -10,6 +10,7 @@ import { WEEK_TOOL_LINKS } from "@/features/orientation/lib/course-map";
 import { orientationT, toOrientationLocale } from "@/features/orientation/lib/i18n";
 import { loadOrientationProgrammes } from "@/features/orientation/lib/load-programmes";
 import { resolveOrientation } from "@/features/orientation/lib/sales-orientation";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export const metadata = { robots: { index: false } };
 
@@ -43,38 +44,46 @@ export default async function OrientationPage({ params }: { params: Promise<{ lo
   );
 
   return (
-    <div className="mx-auto max-w-[1320px]">
-      <SalesOrientation
-        lessons={lessons}
-        modules={modules}
-        content={content}
-        contentEn={contentEn}
-        programmes={programmes}
-        initialProgress={myProgress.ok ? myProgress.data : null}
-        userName={(user?.name ?? "").trim().split(/\s+/)[0] ?? ""}
-        toolAccess={toolAccess}
-        actions={
-          isSuperAdmin ? (
-            <>
-              <Button asChild variant="outline" size="sm" className="gap-1.5">
-                <Link href="/admin/orientation/progress">
-                  <BarChart3 className="size-3.5" /> {t("admin.teamProgress")}
-                </Link>
-              </Button>
-              <Button asChild variant="outline" size="sm" className="gap-1.5">
-                <Link href="/admin/orientation/tasks">
-                  <ClipboardList className="size-3.5" /> {t("admin.tasks")}
-                </Link>
-              </Button>
-              <Button asChild size="sm" className="gap-1.5">
-                <Link href="/admin/orientation/edit">
-                  <Pencil className="size-3.5" /> {t("admin.edit")}
-                </Link>
-              </Button>
-            </>
-          ) : undefined
-        }
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Training content", saved],
+          ["Your progress", myProgress],
+        ])}
       />
-    </div>
+      <div className="mx-auto max-w-[1320px]">
+        <SalesOrientation
+          lessons={lessons}
+          modules={modules}
+          content={content}
+          contentEn={contentEn}
+          programmes={programmes}
+          initialProgress={myProgress.ok ? myProgress.data : null}
+          userName={(user?.name ?? "").trim().split(/\s+/)[0] ?? ""}
+          toolAccess={toolAccess}
+          actions={
+            isSuperAdmin ? (
+              <>
+                <Button asChild variant="outline" size="sm" className="gap-1.5">
+                  <Link href="/admin/orientation/progress">
+                    <BarChart3 className="size-3.5" /> {t("admin.teamProgress")}
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" size="sm" className="gap-1.5">
+                  <Link href="/admin/orientation/tasks">
+                    <ClipboardList className="size-3.5" /> {t("admin.tasks")}
+                  </Link>
+                </Button>
+                <Button asChild size="sm" className="gap-1.5">
+                  <Link href="/admin/orientation/edit">
+                    <Pencil className="size-3.5" /> {t("admin.edit")}
+                  </Link>
+                </Button>
+              </>
+            ) : undefined
+          }
+        />
+      </div>
+    </>
   );
 }

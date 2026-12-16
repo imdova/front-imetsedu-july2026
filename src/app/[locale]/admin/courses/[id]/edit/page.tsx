@@ -9,6 +9,7 @@ import type { CourseFormValues } from "@/validations/course-schema";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { CourseForm } from "@/features/courses/components/course-form/course-form";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export default async function EditCoursePage({
   params,
@@ -33,25 +34,35 @@ export default async function EditCoursePage({
   const programTypes = programTypeOptions(variablesRes.ok ? variablesRes.data : []);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 pb-8">
-      <div className="space-y-4">
-        <Button asChild variant="ghost" size="sm" className="gap-1.5 -ms-2">
-          <Link href="/admin/courses">
-            <ArrowLeft className="size-4 rtl:rotate-180" />
-            {tc("title")}
-          </Link>
-        </Button>
-        <PageHeader title={t("editTitle")} description={initial.titleEn} />
-      </div>
-
-      <CourseForm
-        courseId={id}
-        initial={initial}
-        categories={categoriesRes.ok ? categoriesRes.data : []}
-        instructors={instructorsRes.ok ? instructorsRes.data : []}
-        tags={tagsRes.ok ? tagsRes.data : []}
-        programTypes={programTypes}
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Categories", categoriesRes],
+          ["Instructors", instructorsRes],
+          ["Tags", tagsRes],
+          ["Course variables", variablesRes],
+        ])}
       />
-    </div>
+      <div className="mx-auto max-w-7xl space-y-6 pb-8">
+        <div className="space-y-4">
+          <Button asChild variant="ghost" size="sm" className="gap-1.5 -ms-2">
+            <Link href="/admin/courses">
+              <ArrowLeft className="size-4 rtl:rotate-180" />
+              {tc("title")}
+            </Link>
+          </Button>
+          <PageHeader title={t("editTitle")} description={initial.titleEn} />
+        </div>
+
+        <CourseForm
+          courseId={id}
+          initial={initial}
+          categories={categoriesRes.ok ? categoriesRes.data : []}
+          instructors={instructorsRes.ok ? instructorsRes.data : []}
+          tags={tagsRes.ok ? tagsRes.data : []}
+          programTypes={programTypes}
+        />
+      </div>
+    </>
   );
 }

@@ -3,6 +3,7 @@ import { setRequestLocale } from "next-intl/server";
 import { dal } from "@/lib/dal";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmailMarketing } from "@/features/marketing-admin/components/email-marketing";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export const metadata = { robots: { index: false } };
 
@@ -28,18 +29,29 @@ export default async function EmailMarketingPage({
   ]);
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-6">
-      <PageHeader
-        title="Email Marketing"
-        description="Campaigns, templates, automations and audience analytics."
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Email campaigns", campaignsRes],
+          ["Email templates", templatesRes],
+          ["Email automations", automationsRes],
+          ["Segments", segmentsRes],
+          ["Email figures", statsRes],
+        ])}
       />
-      <EmailMarketing
-        initialCampaigns={campaignsRes.ok ? campaignsRes.data : []}
-        initialTemplates={templatesRes.ok ? templatesRes.data : []}
-        initialAutomations={automationsRes.ok ? automationsRes.data : []}
-        initialSegments={segmentsRes.ok ? segmentsRes.data : []}
-        initialStats={statsRes.ok ? statsRes.data : EMPTY_STATS}
-      />
-    </div>
+      <div className="mx-auto max-w-[1400px] space-y-6">
+        <PageHeader
+          title="Email Marketing"
+          description="Campaigns, templates, automations and audience analytics."
+        />
+        <EmailMarketing
+          initialCampaigns={campaignsRes.ok ? campaignsRes.data : []}
+          initialTemplates={templatesRes.ok ? templatesRes.data : []}
+          initialAutomations={automationsRes.ok ? automationsRes.data : []}
+          initialSegments={segmentsRes.ok ? segmentsRes.data : []}
+          initialStats={statsRes.ok ? statsRes.data : EMPTY_STATS}
+        />
+      </div>
+    </>
   );
 }

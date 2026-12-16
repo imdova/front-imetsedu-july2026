@@ -3,6 +3,7 @@ import { setRequestLocale } from "next-intl/server";
 import { dal } from "@/lib/dal";
 import { requireSuperAdmin } from "@/lib/permission-guard";
 import { CareerJobsManager, type VacancyDraft } from "@/features/career-hub/components/career-jobs-manager";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export const metadata = { robots: { index: false } };
 
@@ -50,8 +51,15 @@ export default async function AdminCareerJobsPage({
   }
 
   return (
-    <div className="mx-auto max-w-[1400px]">
-      <CareerJobsManager courses={courses} initialDraft={initialDraft} />
-    </div>
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Published courses", coursesRes],
+        ])}
+      />
+      <div className="mx-auto max-w-[1400px]">
+        <CareerJobsManager courses={courses} initialDraft={initialDraft} />
+      </div>
+    </>
   );
 }

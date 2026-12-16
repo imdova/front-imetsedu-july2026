@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { PipelineBoard } from "@/features/crm/components/pipeline-board";
 import { PipelineSwitcher } from "@/features/crm/components/pipeline-switcher";
 import { requirePermission, getSessionUser } from "@/lib/permission-guard";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export default async function AdminPipelineDetailPage({
   params,
@@ -49,30 +50,41 @@ export default async function AdminPipelineDetailPage({
     : viewRes.data.leads;
 
   return (
-    <div className="mx-auto max-w-[1600px] space-y-6">
-      <div className="space-y-4">
-        <Button asChild variant="ghost" size="sm" className="gap-1.5 -ms-2">
-          <Link href="/admin/crm/pipelines">
-            <ArrowLeft className="size-4 rtl:rotate-180" />
-            {t("allPipelines")}
-          </Link>
-        </Button>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <PageHeader title={viewRes.data.pipeline.title} description={t("boardSubtitle")} />
-          {pipelines.length > 0 && (
-            <PipelineSwitcher pipelines={pipelines} currentId={id} />
-          )}
-        </div>
-      </div>
-      <PipelineBoard
-        leads={leads}
-        stages={viewRes.data.pipeline.stages}
-        basePath="/admin/crm"
-        groupOptions={groupOptions}
-        categories={categoriesRes.ok ? categoriesRes.data : []}
-        subcategories={subcategoriesRes.ok ? subcategoriesRes.data : []}
-        courseNameById={courseNameById}
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Groups", groupsRes],
+          ["Courses", coursesRes],
+          ["Pipelines", pipelinesRes],
+          ["Group categories", categoriesRes],
+          ["Group subcategories", subcategoriesRes],
+        ])}
       />
-    </div>
+      <div className="mx-auto max-w-[1600px] space-y-6">
+        <div className="space-y-4">
+          <Button asChild variant="ghost" size="sm" className="gap-1.5 -ms-2">
+            <Link href="/admin/crm/pipelines">
+              <ArrowLeft className="size-4 rtl:rotate-180" />
+              {t("allPipelines")}
+            </Link>
+          </Button>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <PageHeader title={viewRes.data.pipeline.title} description={t("boardSubtitle")} />
+            {pipelines.length > 0 && (
+              <PipelineSwitcher pipelines={pipelines} currentId={id} />
+            )}
+          </div>
+        </div>
+        <PipelineBoard
+          leads={leads}
+          stages={viewRes.data.pipeline.stages}
+          basePath="/admin/crm"
+          groupOptions={groupOptions}
+          categories={categoriesRes.ok ? categoriesRes.data : []}
+          subcategories={subcategoriesRes.ok ? subcategoriesRes.data : []}
+          courseNameById={courseNameById}
+        />
+      </div>
+    </>
   );
 }

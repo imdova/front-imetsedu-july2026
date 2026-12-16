@@ -2,6 +2,7 @@ import { setRequestLocale } from "next-intl/server";
 
 import { dal } from "@/lib/dal";
 import { LmsSettings } from "@/features/admin/components/lms-settings";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export default async function AdminLmsSettingsPage({
   params,
@@ -17,11 +18,19 @@ export default async function AdminLmsSettingsPage({
   ]);
 
   return (
-    <div className="mx-auto max-w-[1400px]">
-      <LmsSettings
-        categories={catRes.ok ? catRes.data : []}
-        subcategories={subRes.ok ? subRes.data : []}
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["LMS categories", catRes],
+          ["LMS subcategories", subRes],
+        ])}
       />
-    </div>
+      <div className="mx-auto max-w-[1400px]">
+        <LmsSettings
+          categories={catRes.ok ? catRes.data : []}
+          subcategories={subRes.ok ? subRes.data : []}
+        />
+      </div>
+    </>
   );
 }

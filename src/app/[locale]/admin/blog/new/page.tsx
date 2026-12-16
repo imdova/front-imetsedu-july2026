@@ -4,6 +4,7 @@ import { dal } from "@/lib/dal";
 import { ArticleBuilder, type BuilderMeta } from "@/features/blog-admin/components/article-builder";
 import { blogBuilderCourses } from "@/features/blog-admin/lib/builder-courses";
 import type { ArticleSection } from "@/types/blog";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export const metadata = { robots: { index: false } };
 
@@ -29,14 +30,22 @@ export default async function NewArticlePage({
   const initial = { meta: doc?.meta ?? {}, sections: doc?.sections ?? [] };
 
   return (
-    <div className="mx-auto max-w-[1500px] py-2">
-      <ArticleBuilder
-        mode="new"
-        initial={initial}
-        authors={authorsRes.ok ? authorsRes.data : []}
-        categories={categoriesRes.ok ? categoriesRes.data : []}
-        courses={courses}
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Authors", authorsRes],
+          ["Blog categories", categoriesRes],
+        ])}
       />
-    </div>
+      <div className="mx-auto max-w-[1500px] py-2">
+        <ArticleBuilder
+          mode="new"
+          initial={initial}
+          authors={authorsRes.ok ? authorsRes.data : []}
+          categories={categoriesRes.ok ? categoriesRes.data : []}
+          courses={courses}
+        />
+      </div>
+    </>
   );
 }

@@ -7,6 +7,7 @@ import {
   type TaskSummary,
 } from "@/features/orientation/components/orientation-task-submissions";
 import { resolveOrientation } from "@/features/orientation/lib/sales-orientation";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export const metadata = { robots: { index: false } };
 
@@ -30,8 +31,15 @@ export default async function OrientationTasksPage({ params }: { params: Promise
     .map((l) => ({ id: l.id, title: l.short, task: l.task! }));
 
   return (
-    <div className="mx-auto max-w-[1400px]">
-      <OrientationTaskSubmissions tasks={tasks} />
-    </div>
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Training content", saved],
+        ])}
+      />
+      <div className="mx-auto max-w-[1400px]">
+        <OrientationTaskSubmissions tasks={tasks} />
+      </div>
+    </>
   );
 }

@@ -7,6 +7,7 @@ import { dal } from "@/lib/dal";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { AddSubcategoryForm, type SubcategoryInitial } from "@/features/admin/components/add-subcategory-form";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export default async function EditSubcategoryPage({
   params,
@@ -54,21 +55,28 @@ export default async function EditSubcategoryPage({
   };
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-6">
-      <div className="space-y-4">
-        <Button asChild variant="ghost" size="sm" className="gap-1.5 -ms-2">
-          <Link href="/admin/courses/settings">
-            <ArrowLeft className="size-4 rtl:rotate-180" />
-            {t("backToCategories")}
-          </Link>
-        </Button>
-        <PageHeader title={t("editSubcategory")} description={raw.nameEn} />
-      </div>
-      <AddSubcategoryForm
-        subcategoryId={id}
-        initial={initial}
-        parentCategories={parentCategories}
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Course categories", catRes],
+        ])}
       />
-    </div>
+      <div className="mx-auto max-w-[1400px] space-y-6">
+        <div className="space-y-4">
+          <Button asChild variant="ghost" size="sm" className="gap-1.5 -ms-2">
+            <Link href="/admin/courses/settings">
+              <ArrowLeft className="size-4 rtl:rotate-180" />
+              {t("backToCategories")}
+            </Link>
+          </Button>
+          <PageHeader title={t("editSubcategory")} description={raw.nameEn} />
+        </div>
+        <AddSubcategoryForm
+          subcategoryId={id}
+          initial={initial}
+          parentCategories={parentCategories}
+        />
+      </div>
+    </>
   );
 }

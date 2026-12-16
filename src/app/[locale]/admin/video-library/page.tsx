@@ -4,6 +4,7 @@ import { dal } from "@/lib/dal";
 import { PageHeader } from "@/components/shared/page-header";
 import { VideoLibrary } from "@/features/video-library/components/video-library";
 import { PAGE_SIZE } from "@/features/video-library/lib/constants";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export const metadata = { robots: { index: false } };
 
@@ -36,19 +37,26 @@ export default async function AdminVideoLibraryPage({
   const error = !accountsRes.ok ? accountsRes.error : view && !view.ok ? view.error : videos && !videos.ok ? videos.error : undefined;
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-6">
-      <PageHeader title="Video Library" description="Upload, organise and delete platform videos on VdoCipher — across one or more VdoCipher accounts. Copy a video ID to attach it to a course lecture." />
-      <VideoLibrary
-        key={`${account}|${folderId}|${q}|${page}`}
-        accounts={accounts}
-        account={account}
-        folderId={folderId}
-        view={view?.ok ? view.data : null}
-        videos={videos?.ok ? videos.data : null}
-        page={page}
-        q={q}
-        error={error}
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Video accounts", accountsRes],
+        ])}
       />
-    </div>
+      <div className="mx-auto w-full max-w-[1400px] space-y-6">
+        <PageHeader title="Video Library" description="Upload, organise and delete platform videos on VdoCipher — across one or more VdoCipher accounts. Copy a video ID to attach it to a course lecture." />
+        <VideoLibrary
+          key={`${account}|${folderId}|${q}|${page}`}
+          accounts={accounts}
+          account={account}
+          folderId={folderId}
+          view={view?.ok ? view.data : null}
+          videos={videos?.ok ? videos.data : null}
+          page={page}
+          q={q}
+          error={error}
+        />
+      </div>
+    </>
   );
 }

@@ -7,6 +7,7 @@ import { dal } from "@/lib/dal";
 import { Button } from "@/components/ui/button";
 import { LeadDetail } from "@/features/crm/components/lead-detail";
 import { requirePermission, getSessionUser } from "@/lib/permission-guard";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export default async function LeadDetailPage({
   params,
@@ -59,24 +60,36 @@ export default async function LeadDetailPage({
   const pipelineStages = stageRes.filter((r) => r.ok).map((r) => r.data);
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-5">
-      <Button asChild variant="ghost" size="sm" className="gap-1.5 -ms-2">
-        <Link href="/staff/leads">
-          <ArrowLeft className="size-4 rtl:rotate-180" />
-          {t("backToLeads")}
-        </Link>
-      </Button>
-      <LeadDetail
-        lead={leadRes.data}
-        stages={pipelineRes.ok ? pipelineRes.data.stages : []}
-        assignablePipelines={assignablePipelines}
-        pipelineStages={pipelineStages}
-        courseOptions={courseOptions}
-        groupOptions={groupOptions}
-        categories={categoriesRes.ok ? categoriesRes.data : []}
-        subcategories={subcategoriesRes.ok ? subcategoriesRes.data : []}
-        basePath="/staff"
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Pipeline stages", pipelineRes],
+          ["Pipelines", pipelinesRes],
+          ["Courses", coursesRes],
+          ["Groups", groupsRes],
+          ["Group categories", categoriesRes],
+          ["Group subcategories", subcategoriesRes],
+        ])}
       />
-    </div>
+      <div className="mx-auto max-w-[1400px] space-y-5">
+        <Button asChild variant="ghost" size="sm" className="gap-1.5 -ms-2">
+          <Link href="/staff/leads">
+            <ArrowLeft className="size-4 rtl:rotate-180" />
+            {t("backToLeads")}
+          </Link>
+        </Button>
+        <LeadDetail
+          lead={leadRes.data}
+          stages={pipelineRes.ok ? pipelineRes.data.stages : []}
+          assignablePipelines={assignablePipelines}
+          pipelineStages={pipelineStages}
+          courseOptions={courseOptions}
+          groupOptions={groupOptions}
+          categories={categoriesRes.ok ? categoriesRes.data : []}
+          subcategories={subcategoriesRes.ok ? subcategoriesRes.data : []}
+          basePath="/staff"
+        />
+      </div>
+    </>
   );
 }

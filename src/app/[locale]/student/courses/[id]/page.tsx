@@ -3,6 +3,7 @@ import { setRequestLocale } from "next-intl/server";
 
 import { dal } from "@/lib/dal";
 import { CourseDetailView } from "@/features/student/components/course-detail-view";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export default async function StudentCoursePage({
   params,
@@ -33,13 +34,22 @@ export default async function StudentCoursePage({
   );
 
   return (
-    <div className="mx-auto max-w-[1400px]">
-      <CourseDetailView
-        course={course}
-        assignments={assignmentsRes.ok ? assignmentsRes.data : []}
-        liveEvents={liveEvents}
-        certificates={certificates}
+    <>
+      <DataLoadError simple
+        sources={failedSources([
+          ["Assignments", assignmentsRes],
+          ["Schedule", scheduleRes],
+          ["Certificates", certsRes],
+        ])}
       />
-    </div>
+      <div className="mx-auto max-w-[1400px]">
+        <CourseDetailView
+          course={course}
+          assignments={assignmentsRes.ok ? assignmentsRes.data : []}
+          liveEvents={liveEvents}
+          certificates={certificates}
+        />
+      </div>
+    </>
   );
 }

@@ -4,6 +4,7 @@ import { setRequestLocale } from "next-intl/server";
 import { dal } from "@/lib/dal";
 import { ArticleBuilder } from "@/features/blog-admin/components/article-builder";
 import { blogBuilderCourses } from "@/features/blog-admin/lib/builder-courses";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export const metadata = { robots: { index: false } };
 
@@ -25,23 +26,31 @@ export default async function EditArticlePage({
   const p = articleRes.data;
 
   return (
-    <div className="mx-auto max-w-[1500px] py-2">
-      <ArticleBuilder
-        mode="edit"
-        articleId={p.id}
-        initial={{
-          meta: {
-            title: p.title, slug: p.slug, excerpt: p.excerpt, coverImageUrl: p.coverImageUrl ?? "",
-            category: p.category ?? "", tags: p.tags, authorId: p.authorId ?? "", authorName: p.authorName ?? "", language: p.language ?? "en",
-            status: p.status, featured: p.featured, seoTitle: p.seoTitle ?? "", seoDescription: p.seoDescription ?? "",
-            publishedAt: p.publishedAt, relatedCourseSlugs: p.relatedCourseSlugs ?? [],
-          },
-          sections: p.sections ?? [],
-        }}
-        authors={authorsRes.ok ? authorsRes.data : []}
-        categories={categoriesRes.ok ? categoriesRes.data : []}
-        courses={courses}
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Authors", authorsRes],
+          ["Blog categories", categoriesRes],
+        ])}
       />
-    </div>
+      <div className="mx-auto max-w-[1500px] py-2">
+        <ArticleBuilder
+          mode="edit"
+          articleId={p.id}
+          initial={{
+            meta: {
+              title: p.title, slug: p.slug, excerpt: p.excerpt, coverImageUrl: p.coverImageUrl ?? "",
+              category: p.category ?? "", tags: p.tags, authorId: p.authorId ?? "", authorName: p.authorName ?? "", language: p.language ?? "en",
+              status: p.status, featured: p.featured, seoTitle: p.seoTitle ?? "", seoDescription: p.seoDescription ?? "",
+              publishedAt: p.publishedAt, relatedCourseSlugs: p.relatedCourseSlugs ?? [],
+            },
+            sections: p.sections ?? [],
+          }}
+          authors={authorsRes.ok ? authorsRes.data : []}
+          categories={categoriesRes.ok ? categoriesRes.data : []}
+          courses={courses}
+        />
+      </div>
+    </>
   );
 }

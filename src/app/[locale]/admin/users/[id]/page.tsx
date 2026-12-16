@@ -7,6 +7,7 @@ import { dal } from "@/lib/dal";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { UserDetail } from "@/features/admin/components/user-detail";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export default async function AdminUserDetailPage({
   params,
@@ -27,19 +28,27 @@ export default async function AdminUserDetailPage({
   if (!res.ok || !res.data) notFound();
 
   return (
-    <div className="mx-auto max-w-[1200px] space-y-6">
-      <Button asChild variant="ghost" size="sm" className="gap-1.5 -ms-2">
-        <Link href="/admin/users">
-          <ArrowLeft className="size-4 rtl:rotate-180" />
-          {t("usersTitle")}
-        </Link>
-      </Button>
-      <PageHeader title={res.data.name} description={t("userDetailSubtitle")} />
-      <UserDetail
-        user={res.data}
-        performance={performance.ok ? performance.data : null}
-        activity={activity.ok ? activity.data : null}
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Performance", performance],
+          ["Activity", activity],
+        ])}
       />
-    </div>
+      <div className="mx-auto max-w-[1200px] space-y-6">
+        <Button asChild variant="ghost" size="sm" className="gap-1.5 -ms-2">
+          <Link href="/admin/users">
+            <ArrowLeft className="size-4 rtl:rotate-180" />
+            {t("usersTitle")}
+          </Link>
+        </Button>
+        <PageHeader title={res.data.name} description={t("userDetailSubtitle")} />
+        <UserDetail
+          user={res.data}
+          performance={performance.ok ? performance.data : null}
+          activity={activity.ok ? activity.data : null}
+        />
+      </div>
+    </>
   );
 }

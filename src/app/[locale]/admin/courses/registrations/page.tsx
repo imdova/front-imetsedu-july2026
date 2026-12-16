@@ -6,6 +6,7 @@ import {
   RegistrationsTable,
   type CourseApplicant,
 } from "@/features/admin/components/registrations-table";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export default async function AdminRegistrationsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -63,15 +64,24 @@ export default async function AdminRegistrationsPage({ params }: { params: Promi
   const counselorAssignOptions = counselorList.map((c) => ({ value: c.id, label: c.name }));
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-6">
-      <PageHeader title={t("registrationsTitle")} description={t("registrationsSubtitle")} />
-      <RegistrationsTable
-        applicants={applicants}
-        courseOptions={courseOptions}
-        counselorOptions={counselorOptions}
-        counselorAssignOptions={counselorAssignOptions}
-        basePath="/admin/crm"
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Leads", leadsRes],
+          ["Courses", coursesRes],
+          ["Counselors", counselorsRes],
+        ])}
       />
-    </div>
+      <div className="mx-auto max-w-[1400px] space-y-6">
+        <PageHeader title={t("registrationsTitle")} description={t("registrationsSubtitle")} />
+        <RegistrationsTable
+          applicants={applicants}
+          courseOptions={courseOptions}
+          counselorOptions={counselorOptions}
+          counselorAssignOptions={counselorAssignOptions}
+          basePath="/admin/crm"
+        />
+      </div>
+    </>
   );
 }

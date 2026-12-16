@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { dal } from "@/lib/dal";
 import { PageHeader } from "@/components/shared/page-header";
 import { CrmDashboard } from "@/features/crm/components/crm-dashboard";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export default async function StaffCrmPage({
   params,
@@ -22,9 +23,16 @@ export default async function StaffCrmPage({
       };
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-6">
-      <PageHeader title={t("crmTitle")} description={t("crmSubtitle")} />
-      <CrmDashboard stats={stats} />
-    </div>
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["CRM figures", res],
+        ])}
+      />
+      <div className="mx-auto max-w-[1400px] space-y-6">
+        <PageHeader title={t("crmTitle")} description={t("crmSubtitle")} />
+        <CrmDashboard stats={stats} />
+      </div>
+    </>
   );
 }

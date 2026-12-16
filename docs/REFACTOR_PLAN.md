@@ -258,7 +258,15 @@ Tick items as they land so a new session can resume here. Every step = small com
   - [x] **Fixed at the owner's request, deployed from `master` (`743cff8`, 2026-12-16), merged back here:** the contact form sent nothing (it waited 0.6 s, said "we'll be in touch" and cleared the fields). It now saves the message (`POST /landing/contact`, listed under Admin → Marketing → Messages) and creates a CRM lead. A real message saved end to end has not been checked yet.
   - **Finding, not changed, live today:** the contact page shows the placeholder phone number +966 11 000 0000.
   - Not touched: the `/jobs` application pages added from `master`.
-- [ ] 4.4 `loading.tsx` / `error.tsx` / empty states for public + admin areas
+- [x] 4.4 `loading.tsx` / `error.tsx` / empty states for public + admin areas
+  - **Failed data is now visible.** Signed-in pages used to turn a failed request into an empty list or zeros. 101 server pages (and 2 already doing it) show `DataLoadError`: a red alert with what failed, a quiet line when the role simply has no access, and a plain message without API details for students and instructors.
+  - Error screens (`components/shared/route-error.tsx`) for the public site and each console area, plus `global-error.tsx`. They never print the error message.
+  - Loading screens for admin, staff, student, checkout and pay. **Deliberately none above pages that call `notFound()`** (courses, blog, careers, graduates): streaming would answer 200 instead of 404. None on indexable listings either.
+  - Empty states: `/instructors` showed a heading and nothing else (the live list is empty today); the shared table's "No results found" is now translated.
+  - Verified on local production builds: 103 pages with the API failing (no crash, no browser errors; the ones without the alert read sample data or have their own message); error, loading and permission screens looked at in EN and AR; a staff member without the permission still gets "not found"; public pages identical except `/instructors`; 90 smoke tests pass.
+  - **Side effect:** under `admin/`, `staff/` and `student/`, a "not found" or a server redirect now arrives with status 200 (private, noindex pages).
+  - **Not checked:** against the real backend with a real login. An endpoint that fails today without anyone seeing it will now show the alert. Click through the console before deploying. Lists fetched in the browser still handle errors their own way.
+  - **Finding, not changed, live today:** some pages still read the sample data in `lib/db`. `/student/payment-methods` lists an invented Visa, Mastercard and bank account to every student; `/student/favorites`, `/admin/quizzes`, `/admin/assignments`, `/staff/my-groups` and the instructor area are sample data too.
 - [ ] 4.5 Admin: merge duplicated builders and forms; split the files over 800 lines
 - [ ] 4.6 `admin/crm/leads` vs `staff/leads` shared route components
 - [ ] 4.7 Move structured content (FAQs, menus, pricing) to `content/`

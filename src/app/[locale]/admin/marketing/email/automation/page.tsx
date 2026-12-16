@@ -4,6 +4,7 @@ import { setRequestLocale } from "next-intl/server";
 import { dal } from "@/lib/dal";
 import { Link } from "@/i18n/navigation";
 import { AutomationBuilder } from "@/features/marketing-admin/components/automation-builder";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export const metadata = { robots: { index: false } };
 
@@ -32,10 +33,17 @@ export default async function AutomationBuilderPage({
   }
 
   return (
-    <div className="mx-auto max-w-[1400px] py-2">
-      <Suspense fallback={<div className="p-8 text-sm text-muted-foreground">Loading builder…</div>}>
-        <AutomationBuilder automation={res.data} templates={templates} />
-      </Suspense>
-    </div>
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Email templates", templatesRes],
+        ])}
+      />
+      <div className="mx-auto max-w-[1400px] py-2">
+        <Suspense fallback={<div className="p-8 text-sm text-muted-foreground">Loading builder…</div>}>
+          <AutomationBuilder automation={res.data} templates={templates} />
+        </Suspense>
+      </div>
+    </>
   );
 }

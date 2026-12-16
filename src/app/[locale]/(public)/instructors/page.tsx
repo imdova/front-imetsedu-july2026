@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Users } from "lucide-react";
 
 import { Link } from "@/i18n/navigation";
 import { dal } from "@/lib/dal";
 import { getInitials } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { staticPageMeta } from "@/lib/seo";
 
 /** Faculty directory. Cleared early by the cache tags on its data. */
@@ -53,6 +56,18 @@ export default async function InstructorsPage({
         </h1>
         <p className="text-muted-foreground">{t("instructorsHeroSubtitle")}</p>
       </div>
+
+      {instructors.length === 0 && (
+        <EmptyState
+          icon={<Users />}
+          title={t("instructorsEmpty")}
+          action={
+            <Button asChild variant="outline">
+              <Link href="/courses">{t("browseCourses")}</Link>
+            </Button>
+          }
+        />
+      )}
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {/*

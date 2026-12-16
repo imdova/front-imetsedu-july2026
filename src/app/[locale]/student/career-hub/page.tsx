@@ -5,6 +5,7 @@ import {
   CareerHubWorkspace,
   type HubCourse,
 } from "@/features/career-hub/components/career-hub-workspace";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export const metadata = { robots: { index: false, follow: false } };
 
@@ -30,14 +31,24 @@ export default async function StudentCareerHubPage({ params }: { params: Promise
     : [];
 
   return (
-    <div className="mx-auto max-w-[1400px]">
-      <CareerHubWorkspace
-        locale={locale}
-        initialProfile={profileRes.ok ? profileRes.data : null}
-        initialMatches={matchesRes.ok ? matchesRes.data.matches : []}
-        courses={courses}
-        openCount={openRes.ok ? openRes.data.facets.total : null}
+    <>
+      <DataLoadError simple
+        sources={failedSources([
+          ["Career profile", profileRes],
+          ["Job matches", matchesRes],
+          ["Published courses", coursesRes],
+          ["Jobs", openRes],
+        ])}
       />
-    </div>
+      <div className="mx-auto max-w-[1400px]">
+        <CareerHubWorkspace
+          locale={locale}
+          initialProfile={profileRes.ok ? profileRes.data : null}
+          initialMatches={matchesRes.ok ? matchesRes.data.matches : []}
+          courses={courses}
+          openCount={openRes.ok ? openRes.data.facets.total : null}
+        />
+      </div>
+    </>
   );
 }

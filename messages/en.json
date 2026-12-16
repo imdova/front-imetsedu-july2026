@@ -1220,6 +1220,7 @@
     "relatedCourses": "Related programs",
     "instructorsHeroTitle": "Our instructors",
     "instructorsHeroSubtitle": "Meet the experts delivering IMETS programs.",
+    "instructorsEmpty": "Faculty profiles are not available at the moment.",
     "yearsExperience": "{count}+ years experience",
     "coursesByInstructor": "Programs by this faculty member",
     "blogTitle": "Insights & resources",

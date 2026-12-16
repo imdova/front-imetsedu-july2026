@@ -6,6 +6,7 @@ import { dal } from "@/lib/dal";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { CourseForm } from "@/features/courses/components/course-form/course-form";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export default async function InstructorNewCoursePage({
   params,
@@ -24,22 +25,31 @@ export default async function InstructorNewCoursePage({
   ]);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-8">
-      <div className="space-y-4">
-        <Button asChild variant="ghost" size="sm" className="gap-1.5 -ms-2">
-          <Link href="/instructor/courses">
-            <ArrowLeft className="size-4 rtl:rotate-180" />
-            {ti("coursesTitle")}
-          </Link>
-        </Button>
-        <PageHeader title={t("pageTitle")} description={t("pageSubtitle")} />
-      </div>
-
-      <CourseForm
-        categories={categoriesRes.ok ? categoriesRes.data : []}
-        instructors={instructorsRes.ok ? instructorsRes.data : []}
-        tags={tagsRes.ok ? tagsRes.data : []}
+    <>
+      <DataLoadError simple
+        sources={failedSources([
+          ["Categories", categoriesRes],
+          ["Instructors", instructorsRes],
+          ["Tags", tagsRes],
+        ])}
       />
-    </div>
+      <div className="mx-auto max-w-5xl space-y-6 pb-8">
+        <div className="space-y-4">
+          <Button asChild variant="ghost" size="sm" className="gap-1.5 -ms-2">
+            <Link href="/instructor/courses">
+              <ArrowLeft className="size-4 rtl:rotate-180" />
+              {ti("coursesTitle")}
+            </Link>
+          </Button>
+          <PageHeader title={t("pageTitle")} description={t("pageSubtitle")} />
+        </div>
+
+        <CourseForm
+          categories={categoriesRes.ok ? categoriesRes.data : []}
+          instructors={instructorsRes.ok ? instructorsRes.data : []}
+          tags={tagsRes.ok ? tagsRes.data : []}
+        />
+      </div>
+    </>
   );
 }

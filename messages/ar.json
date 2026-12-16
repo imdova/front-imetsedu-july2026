@@ -1220,6 +1220,7 @@
     "relatedCourses": "برامج ذات صلة",
     "instructorsHeroTitle": "مدربونا",
     "instructorsHeroSubtitle": "تعرّف على الخبراء الذين يقدّمون برامج IMETS.",
+    "instructorsEmpty": "ملفات أعضاء هيئة التدريس غير متاحة حاليًا.",
     "yearsExperience": "{count}+ سنوات خبرة",
     "coursesByInstructor": "برامج هذا العضو بهيئة التدريس",
     "blogTitle": "رؤى وموارد",

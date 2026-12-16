@@ -4,6 +4,7 @@ import { dal } from "@/lib/dal";
 import { requirePermission } from "@/lib/permission-guard";
 import { PageHeader } from "@/components/shared/page-header";
 import { CrmDashboard } from "@/features/crm/components/crm-dashboard";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export default async function AdminCrmDashboardPage({
   params,
@@ -24,9 +25,16 @@ export default async function AdminCrmDashboardPage({
       };
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-6">
-      <PageHeader title={t("crmTitle")} description={t("crmSubtitle")} />
-      <CrmDashboard stats={stats} />
-    </div>
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["CRM figures", res],
+        ])}
+      />
+      <div className="mx-auto max-w-[1400px] space-y-6">
+        <PageHeader title={t("crmTitle")} description={t("crmSubtitle")} />
+        <CrmDashboard stats={stats} />
+      </div>
+    </>
   );
 }

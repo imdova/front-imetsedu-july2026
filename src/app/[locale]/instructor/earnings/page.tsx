@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { dal } from "@/lib/dal";
 import { PageHeader } from "@/components/shared/page-header";
 import { EarningsView } from "@/features/instructor/components/earnings-view";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export default async function InstructorEarningsPage({
   params,
@@ -17,9 +18,16 @@ export default async function InstructorEarningsPage({
   const data = res.ok ? res.data : { summary: { available: 0, pending: 0, lifetime: 0, thisMonth: 0 }, payouts: [] };
 
   return (
-    <div className="mx-auto max-w-[1200px] space-y-6">
-      <PageHeader title={t("earningsTitle")} description={t("earningsSubtitle")} />
-      <EarningsView summary={data.summary} payouts={data.payouts} />
-    </div>
+    <>
+      <DataLoadError simple
+        sources={failedSources([
+          ["Earnings", res],
+        ])}
+      />
+      <div className="mx-auto max-w-[1200px] space-y-6">
+        <PageHeader title={t("earningsTitle")} description={t("earningsSubtitle")} />
+        <EarningsView summary={data.summary} payouts={data.payouts} />
+      </div>
+    </>
   );
 }

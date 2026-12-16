@@ -4,6 +4,7 @@ import { dal } from "@/lib/dal";
 import { requireSuperAdmin } from "@/lib/permission-guard";
 import { PageHeader } from "@/components/shared/page-header";
 import { FreeCoursesManager } from "@/features/marketing-admin/components/free-courses-manager";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export const metadata = { robots: { index: false } };
 
@@ -22,12 +23,19 @@ export default async function FreeCoursesAdminPage({
   const programs = res.ok ? res.data : [];
 
   return (
-    <div className="mx-auto max-w-[1200px] space-y-6">
-      <PageHeader
-        title="Free Courses"
-        description="Author the public free mini-LMS at /free-courses — programs, their lectures, and what's live. Guests unlock the player with a short form; every submission lands in Exam Leads."
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Free courses", res],
+        ])}
       />
-      <FreeCoursesManager initial={programs} />
-    </div>
+      <div className="mx-auto max-w-[1200px] space-y-6">
+        <PageHeader
+          title="Free Courses"
+          description="Author the public free mini-LMS at /free-courses — programs, their lectures, and what's live. Guests unlock the player with a short form; every submission lands in Exam Leads."
+        />
+        <FreeCoursesManager initial={programs} />
+      </div>
+    </>
   );
 }

@@ -13,6 +13,7 @@ import {
   TopCoursesCard, LeadPipelineCard, RecentTransactionsCard, TopCounselorsCard, AlertsCard,
   LmsOverviewCard, StudentsByCountryCard, ActiveBatchesCard,
 } from "@/features/dashboard/components/lms-insights";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export async function generateMetadata({
   params,
@@ -77,51 +78,68 @@ export default async function DashboardPage({
   const batches = batchesRes.ok ? batchesRes.data : [];
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-primary">
-            {t("title")}
-          </h1>
-          <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Platform figures", statsRes],
+          ["Revenue trend", revenueRes],
+          ["Top courses", topCoursesRes],
+          ["Lead pipeline", pipelineRes],
+          ["Recent transactions", recentTxnsRes],
+          ["Top counselors", counselorsRes],
+          ["Alerts", alertsRes],
+          ["Audit events", auditRes],
+          ["LMS overview", lmsRes],
+          ["Students by country", countryRes],
+          ["Active batches", batchesRes],
+        ])}
+      />
+      <div className="mx-auto max-w-[1400px] space-y-6">
+        {/* Header */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-semibold tracking-tight text-primary">
+              {t("title")}
+            </h1>
+            <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+          </div>
+          <Button className="gap-1.5">
+            <FileClock className="size-4" />
+            {t("viewAuditLog")}
+          </Button>
         </div>
-        <Button className="gap-1.5">
-          <FileClock className="size-4" />
-          {t("viewAuditLog")}
-        </Button>
-      </div>
 
-      {/* Platform stats */}
-      <PlatformStatsCards initialStats={platformStats} initialRange="90d" />
+        {/* Platform stats */}
+        <PlatformStatsCards initialStats={platformStats} initialRange="90d" />
 
-      {/* Revenue chart + priority alerts */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <FinanceRevenueChart initial={revenueTrend} initialDays={30} />
+        {/* Revenue chart + priority alerts */}
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <FinanceRevenueChart initial={revenueTrend} initialDays={30} />
+          </div>
+          <AlertsCard alerts={alerts} />
         </div>
-        <AlertsCard alerts={alerts} />
-      </div>
 
-      {/* LMS overview + top courses + lead pipeline */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <LmsOverviewCard data={lmsOverview} />
-        <TopCoursesCard courses={topCourses} />
-        <LeadPipelineCard rows={pipeline} />
-      </div>
+        {/* LMS overview + top courses + lead pipeline */}
+        <div className="grid gap-6 lg:grid-cols-3">
+          <LmsOverviewCard data={lmsOverview} />
+          <TopCoursesCard courses={topCourses} />
+          <LeadPipelineCard rows={pipeline} />
+        </div>
 
-      {/* Recent transactions + counselors + audit */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <RecentTransactionsCard txns={recentTxns} />
-        <TopCounselorsCard counselors={counselors} />
-        <AuditEventsCard events={audit} />
-      </div>
+        {/* Recent transactions + counselors + audit */}
+        <div className="grid gap-6 lg:grid-cols-3">
+          <RecentTransactionsCard txns={recentTxns} />
+          <TopCounselorsCard counselors={counselors} />
+          <AuditEventsCard events={audit} />
+        </div>
 
-      {/* Students by country + active batches */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <StudentsByCountryCard rows={byCountry} />
-        <ActiveBatchesCard batches={batches} />
+        {/* Students by country + active batches */}
+        <div className="grid gap-6 lg:grid-cols-2">
+          <StudentsByCountryCard rows={byCountry} />
+          <ActiveBatchesCard batches={batches} />
+        </div>
       </div>
-    </div>
+    </>
   );
 }

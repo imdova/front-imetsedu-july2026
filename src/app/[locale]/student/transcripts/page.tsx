@@ -6,6 +6,7 @@ import { dal } from "@/lib/dal";
 import { ROUTES } from "@integration/constants";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export default async function StudentTranscriptsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -15,7 +16,13 @@ export default async function StudentTranscriptsPage({ params }: { params: Promi
   const rows = res.ok ? res.data : [];
 
   return (
-    <div className="mx-auto max-w-[1000px] space-y-6">
+    <>
+      <DataLoadError simple
+        sources={failedSources([
+          ["Transcript", res],
+        ])}
+      />
+      <div className="mx-auto max-w-[1000px] space-y-6">
       <PageHeader title={t("transcriptsTitle")} description={t("transcriptsSubtitle")}>
         <Button asChild variant="outline" className="gap-1.5">
           <Link href={ROUTES.STUDENT.TRANSCRIPT}>
@@ -54,5 +61,6 @@ export default async function StudentTranscriptsPage({ params }: { params: Promi
         </div>
       )}
     </div>
+    </>
   );
 }

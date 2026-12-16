@@ -2,6 +2,7 @@ import { setRequestLocale } from "next-intl/server";
 
 import { dal } from "@/lib/dal";
 import { QuizRunner } from "@/features/student/components/quiz-runner";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export default async function StudentQuizPage({
   params,
@@ -27,5 +28,15 @@ export default async function StudentQuizPage({
     );
   }
 
-  return <QuizRunner quiz={quizRes.data} attemptsUsed={attemptsUsed} />;
+  return (
+    <>
+      <DataLoadError simple
+        sources={failedSources([
+          ["Quiz", quizRes],
+          ["Quiz attempts", attemptsRes],
+        ])}
+      />
+      <QuizRunner quiz={quizRes.data} attemptsUsed={attemptsUsed} />
+    </>
+  );
 }

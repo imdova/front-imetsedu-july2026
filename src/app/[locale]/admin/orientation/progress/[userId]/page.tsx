@@ -5,6 +5,7 @@ import { requireSuperAdmin } from "@/lib/permission-guard";
 import { OrientationEmployeeReportView } from "@/features/orientation/components/orientation-employee-report";
 import { loadOrientationProgrammes } from "@/features/orientation/lib/load-programmes";
 import { resolveOrientation } from "@/features/orientation/lib/sales-orientation";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export const metadata = { robots: { index: false }, title: "Orientation report" };
 
@@ -27,14 +28,22 @@ export default async function OrientationEmployeeReportPage({
   const generatedAt = new Date().getTime();
 
   return (
-    <div className="mx-auto max-w-[1320px]">
-      {report.ok ? (
-        <OrientationEmployeeReportView report={report.data} resolved={resolved} programmeCount={programmes.length} now={generatedAt} />
-      ) : (
-        <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-6 text-sm text-destructive">
-          Couldn&apos;t load this report: {report.error}
-        </div>
-      )}
-    </div>
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Employee report", report],
+          ["Training content", saved],
+        ])}
+      />
+      <div className="mx-auto max-w-[1320px]">
+        {report.ok ? (
+          <OrientationEmployeeReportView report={report.data} resolved={resolved} programmeCount={programmes.length} now={generatedAt} />
+        ) : (
+          <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-6 text-sm text-destructive">
+            Couldn&apos;t load this report: {report.error}
+          </div>
+        )}
+      </div>
+    </>
   );
 }

@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { dal } from "@/lib/dal";
 import { PageHeader } from "@/components/shared/page-header";
 import { CertificatesGrid } from "@/features/student/components/certificates-grid";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export default async function StudentCertificatesPage({
   params,
@@ -19,9 +20,17 @@ export default async function StudentCertificatesPage({
   const holderName = profileRes.ok ? profileRes.data.name : undefined;
 
   return (
-    <div className="mx-auto max-w-[1100px] space-y-6">
-      <PageHeader title={t("certificatesTitle")} description={t("certificatesSubtitle")} />
-      <CertificatesGrid certificates={res.ok ? res.data : []} holderName={holderName} />
-    </div>
+    <>
+      <DataLoadError simple
+        sources={failedSources([
+          ["Certificates", res],
+          ["Profile", profileRes],
+        ])}
+      />
+      <div className="mx-auto max-w-[1100px] space-y-6">
+        <PageHeader title={t("certificatesTitle")} description={t("certificatesSubtitle")} />
+        <CertificatesGrid certificates={res.ok ? res.data : []} holderName={holderName} />
+      </div>
+    </>
   );
 }

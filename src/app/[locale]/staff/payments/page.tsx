@@ -4,6 +4,7 @@ import { dal } from "@/lib/dal";
 import { PageHeader } from "@/components/shared/page-header";
 import { ExportButton } from "@/features/finance/components/export-button";
 import { PaymentsTable } from "@/features/finance/components/payments-table";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export default async function StaffPaymentsPage({
   params,
@@ -17,11 +18,18 @@ export default async function StaffPaymentsPage({
   const res = await dal.finance.fetchPayments();
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-6">
-      <PageHeader title={t("paymentsTitle")} description={t("paymentsSubtitle")}>
-        <ExportButton />
-      </PageHeader>
-      <PaymentsTable initialData={res.ok ? res.data : []} />
-    </div>
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Payments", res],
+        ])}
+      />
+      <div className="mx-auto max-w-[1400px] space-y-6">
+        <PageHeader title={t("paymentsTitle")} description={t("paymentsSubtitle")}>
+          <ExportButton />
+        </PageHeader>
+        <PaymentsTable initialData={res.ok ? res.data : []} />
+      </div>
+    </>
   );
 }

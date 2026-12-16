@@ -3,6 +3,7 @@ import { setRequestLocale } from "next-intl/server";
 import { dal } from "@/lib/dal";
 import { PageHeader } from "@/components/shared/page-header";
 import { CampaignWizard } from "@/features/marketing-admin/components/campaign-wizard";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export const metadata = { robots: { index: false } };
 
@@ -26,16 +27,24 @@ export default async function NewCampaignPage({
   const editing = editingRes && editingRes.ok ? editingRes.data : null;
 
   return (
-    <div className="mx-auto max-w-[1200px] space-y-6">
-      <PageHeader
-        title={editing ? "Edit campaign" : "New campaign"}
-        description="Set up your campaign, pick a design and choose who receives it."
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Email templates", templatesRes],
+          ["Audiences", audiencesRes],
+        ])}
       />
-      <CampaignWizard
-        templates={templatesRes.ok ? templatesRes.data : []}
-        audiences={audiencesRes.ok ? audiencesRes.data : []}
-        editing={editing}
-      />
-    </div>
+      <div className="mx-auto max-w-[1200px] space-y-6">
+        <PageHeader
+          title={editing ? "Edit campaign" : "New campaign"}
+          description="Set up your campaign, pick a design and choose who receives it."
+        />
+        <CampaignWizard
+          templates={templatesRes.ok ? templatesRes.data : []}
+          audiences={audiencesRes.ok ? audiencesRes.data : []}
+          editing={editing}
+        />
+      </div>
+    </>
   );
 }

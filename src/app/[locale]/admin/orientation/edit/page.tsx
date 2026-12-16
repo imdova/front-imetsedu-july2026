@@ -4,6 +4,7 @@ import { dal } from "@/lib/dal";
 import { requireSuperAdmin } from "@/lib/permission-guard";
 import { OrientationEditor } from "@/features/orientation/components/orientation-editor";
 import { resolveOrientation } from "@/features/orientation/lib/sales-orientation";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export const metadata = { robots: { index: false } };
 
@@ -33,13 +34,21 @@ export default async function OrientationEditPage({ params }: { params: Promise<
     : [];
 
   return (
-    <div className="mx-auto max-w-[1400px]">
-      <OrientationEditor
-        initial={resolveOrientation(saved.data)}
-        customised={!!saved.data}
-        updatedAt={saved.data?.updatedAt ?? null}
-        courses={courses}
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Training content", saved],
+          ["Courses", coursesRes],
+        ])}
       />
-    </div>
+      <div className="mx-auto max-w-[1400px]">
+        <OrientationEditor
+          initial={resolveOrientation(saved.data)}
+          customised={!!saved.data}
+          updatedAt={saved.data?.updatedAt ?? null}
+          courses={courses}
+        />
+      </div>
+    </>
   );
 }

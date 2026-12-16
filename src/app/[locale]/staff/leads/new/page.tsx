@@ -6,6 +6,7 @@ import { dal } from "@/lib/dal";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { CreateLeadForm } from "@/features/crm/components/create-lead-form";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export default async function NewLeadPage({
   params,
@@ -29,24 +30,33 @@ export default async function NewLeadPage({
   const fieldOpts = optionsRes.ok ? optionsRes.data : { sources: [], specialties: [], educationLevels: [] };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 pb-8">
-      <div className="space-y-4">
-        <Button asChild variant="ghost" size="sm" className="gap-1.5 -ms-2">
-          <Link href="/staff/leads">
-            <ArrowLeft className="size-4 rtl:rotate-180" />
-            {t("backToLeads")}
-          </Link>
-        </Button>
-        <PageHeader title={t("createLead")} description={t("leadsSubtitle")} />
-      </div>
-      <CreateLeadForm
-        counselors={counselorsRes.ok ? counselorsRes.data : []}
-        courseOptions={courseOptions}
-        sourceOptions={fieldOpts.sources}
-        specialtyOptions={fieldOpts.specialties}
-        educationLevelOptions={fieldOpts.educationLevels}
-        basePath="/staff"
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Counselors", counselorsRes],
+          ["Courses", coursesRes],
+          ["Lead field options", optionsRes],
+        ])}
       />
-    </div>
+      <div className="mx-auto max-w-6xl space-y-6 pb-8">
+        <div className="space-y-4">
+          <Button asChild variant="ghost" size="sm" className="gap-1.5 -ms-2">
+            <Link href="/staff/leads">
+              <ArrowLeft className="size-4 rtl:rotate-180" />
+              {t("backToLeads")}
+            </Link>
+          </Button>
+          <PageHeader title={t("createLead")} description={t("leadsSubtitle")} />
+        </div>
+        <CreateLeadForm
+          counselors={counselorsRes.ok ? counselorsRes.data : []}
+          courseOptions={courseOptions}
+          sourceOptions={fieldOpts.sources}
+          specialtyOptions={fieldOpts.specialties}
+          educationLevelOptions={fieldOpts.educationLevels}
+          basePath="/staff"
+        />
+      </div>
+    </>
   );
 }

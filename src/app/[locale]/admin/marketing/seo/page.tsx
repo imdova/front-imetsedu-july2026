@@ -4,6 +4,7 @@ import { dal } from "@/lib/dal";
 import { PageHeader } from "@/components/shared/page-header";
 import { SeoManager } from "@/features/marketing-admin/components/seo-manager";
 import { findCannibalisation } from "@/features/marketing-admin/lib/cannibalisation";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export const metadata = { robots: { index: false } };
 
@@ -57,20 +58,33 @@ export default async function SeoManagerPage({
   }
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-6">
-      <PageHeader
-        title="SEO Manager"
-        description="Control global search metadata, per-page overrides, and managed redirects."
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["SEO overview", overviewRes],
+          ["SEO settings", settingsRes],
+          ["SEO pages", publicPagesRes],
+          ["Redirects", redirectsRes],
+          ["Schemas", schemasRes],
+          ["Courses", coursesRes],
+          ["Published articles", articlesRes],
+        ])}
       />
-      <SeoManager
-        overview={overviewRes.ok ? overviewRes.data : EMPTY_OVERVIEW}
-        settings={settingsRes.data}
-        publicPages={publicPagesRes.ok ? publicPagesRes.data : []}
-        redirects={redirectsRes.ok ? redirectsRes.data : []}
-        schemas={schemasRes.ok ? schemasRes.data.data : []}
-        schemaSummary={schemasRes.ok ? schemasRes.data.summary : EMPTY_SUMMARY}
-        cannibalIssues={cannibalIssues}
-      />
-    </div>
+      <div className="mx-auto max-w-[1400px] space-y-6">
+        <PageHeader
+          title="SEO Manager"
+          description="Control global search metadata, per-page overrides, and managed redirects."
+        />
+        <SeoManager
+          overview={overviewRes.ok ? overviewRes.data : EMPTY_OVERVIEW}
+          settings={settingsRes.data}
+          publicPages={publicPagesRes.ok ? publicPagesRes.data : []}
+          redirects={redirectsRes.ok ? redirectsRes.data : []}
+          schemas={schemasRes.ok ? schemasRes.data.data : []}
+          schemaSummary={schemasRes.ok ? schemasRes.data.summary : EMPTY_SUMMARY}
+          cannibalIssues={cannibalIssues}
+        />
+      </div>
+    </>
   );
 }

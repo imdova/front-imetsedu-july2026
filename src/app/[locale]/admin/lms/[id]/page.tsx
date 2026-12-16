@@ -4,6 +4,7 @@ import { setRequestLocale } from "next-intl/server";
 import { dal } from "@/lib/dal";
 import type { AssignedGroupStatus } from "@/lib/db/lms";
 import { LmsCourseDetail } from "@/features/admin/components/lms-course-detail";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 const GROUP_STATUS: Record<string, AssignedGroupStatus> = {
   pending: "upcoming",
@@ -65,15 +66,25 @@ export default async function AdminLmsCoursePage({
   const availableStudents = students.filter((s) => !enrolledSet.has(s.id)).map((s) => ({ id: s.id, name: s.name, email: s.email }));
 
   return (
-    <div className="mx-auto max-w-[1500px]">
-      <LmsCourseDetail
-        course={{ ...course, assignedGroups }}
-        availableGroups={availableGroups}
-        enrolledStudents={enrolledStudents}
-        availableStudents={availableStudents}
-        categoryOptions={categoryOptions}
-        subcategoryOptions={subcategoryOptions}
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Groups", groupsRes],
+          ["Students", studentsRes],
+          ["LMS categories", categoriesRes],
+          ["LMS subcategories", subcategoriesRes],
+        ])}
       />
-    </div>
+      <div className="mx-auto max-w-[1500px]">
+        <LmsCourseDetail
+          course={{ ...course, assignedGroups }}
+          availableGroups={availableGroups}
+          enrolledStudents={enrolledStudents}
+          availableStudents={availableStudents}
+          categoryOptions={categoryOptions}
+          subcategoryOptions={subcategoryOptions}
+        />
+      </div>
+    </>
   );
 }

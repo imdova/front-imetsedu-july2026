@@ -4,6 +4,7 @@ import { dal } from "@/lib/dal";
 import { PageHeader } from "@/components/shared/page-header";
 import { PipelineBoard } from "@/features/crm/components/pipeline-board";
 import { requirePermission, getSessionUser } from "@/lib/permission-guard";
+import { DataLoadError, failedSources } from "@/components/shared/data-load-error";
 
 export default async function AdminPipelinePage({
   params,
@@ -37,17 +38,29 @@ export default async function AdminPipelinePage({
   }
 
   return (
-    <div className="mx-auto max-w-[1600px] space-y-6">
-      <PageHeader title={t("boardTitle")} description={t("boardSubtitle")} />
-      <PipelineBoard
-        leads={leadsRes.ok ? leadsRes.data : []}
-        stages={pipelineRes.ok ? pipelineRes.data.stages : []}
-        basePath="/admin/crm"
-        groupOptions={groupOptions}
-        categories={categoriesRes.ok ? categoriesRes.data : []}
-        subcategories={subcategoriesRes.ok ? subcategoriesRes.data : []}
-        courseNameById={courseNameById}
+    <>
+      <DataLoadError
+        sources={failedSources([
+          ["Leads", leadsRes],
+          ["Pipeline stages", pipelineRes],
+          ["Groups", groupsRes],
+          ["Courses", coursesRes],
+          ["Group categories", categoriesRes],
+          ["Group subcategories", subcategoriesRes],
+        ])}
       />
-    </div>
+      <div className="mx-auto max-w-[1600px] space-y-6">
+        <PageHeader title={t("boardTitle")} description={t("boardSubtitle")} />
+        <PipelineBoard
+          leads={leadsRes.ok ? leadsRes.data : []}
+          stages={pipelineRes.ok ? pipelineRes.data.stages : []}
+          basePath="/admin/crm"
+          groupOptions={groupOptions}
+          categories={categoriesRes.ok ? categoriesRes.data : []}
+          subcategories={subcategoriesRes.ok ? subcategoriesRes.data : []}
+          courseNameById={courseNameById}
+        />
+      </div>
+    </>
   );
 }
