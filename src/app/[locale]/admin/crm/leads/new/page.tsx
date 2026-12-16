@@ -6,6 +6,7 @@ import { dal } from "@/lib/dal";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { CreateLeadForm } from "@/features/crm/components/create-lead-form";
+import { requirePermission } from "@/lib/permission-guard";
 
 export default async function AdminNewLeadPage({
   params,
@@ -14,6 +15,9 @@ export default async function AdminNewLeadPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+
+  await requirePermission("crm.leads.create");
+
   const t = await getTranslations("Crm");
 
   const [counselorsRes, coursesRes, optionsRes] = await Promise.all([

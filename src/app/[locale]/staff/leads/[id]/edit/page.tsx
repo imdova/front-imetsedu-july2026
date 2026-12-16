@@ -7,6 +7,7 @@ import { dal } from "@/lib/dal";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { CreateLeadForm } from "@/features/crm/components/create-lead-form";
+import { requirePermission, getSessionUser } from "@/lib/permission-guard";
 
 export default async function StaffEditLeadPage({
   params,
@@ -15,6 +16,10 @@ export default async function StaffEditLeadPage({
 }) {
   const { locale, id } = await params;
   setRequestLocale(locale);
+
+  await requirePermission("crm.leads.edit");
+  const user = await getSessionUser();
+
   const t = await getTranslations("Crm");
 
   const [leadRes, counselorsRes, coursesRes, optionsRes] = await Promise.all([
@@ -24,6 +29,8 @@ export default async function StaffEditLeadPage({
     dal.crm.fetchCrmFieldOptions(),
   ]);
   if (!leadRes.ok || !leadRes.data) notFound();
+  // Staff isolation, same rule as the detail page: staff only edit their own leads.
+  if (user?.staffRole && leadRes.data.counselorId !== (user.staffId ?? user.id)) notFound();
 
   const courseOptions = (coursesRes.ok ? coursesRes.data : []).map((c) => ({
     value: c.id,
