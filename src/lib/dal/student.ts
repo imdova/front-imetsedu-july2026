@@ -196,5 +196,4 @@ export const fetchQuizAttempts = (quizId: string): Promise<Result<MyAttemptsResp
   getMyLatestAttempt(quizId);
 
 // No backend equivalent yet — remain on dummy data.
-export const fetchPaymentMethods = () => wrap(db.getPaymentMethods, "Failed to load payment methods");
 export const fetchFavorites = () => wrap(db.getFavorites, "Failed to load favorites");

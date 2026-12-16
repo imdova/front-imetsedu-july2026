@@ -264,7 +264,6 @@ export interface StudentAssignment {
   submission?: AssignmentSubmission;
   groupTitle?: string;
 }
-export interface PaymentMethod { id: string; type: "card" | "bank"; brand: string; last4: string; isDefault: boolean }
 export interface InstallmentLine { index: number; amount: number; currency: "EGP"; dueDate: string; status: "PAID" | "DUE" | "SCHEDULED" }
 export interface TranscriptItem { item: string; score: number; max: number }
 export interface TranscriptRow { course: string; credits: number; items: TranscriptItem[]; average: number }
@@ -274,12 +273,6 @@ const studentAssignments: StudentAssignment[] = [
   { id: "sa2", title: "Assignment 2: Campaign Plan", course: "Digital Marketing Strategy", dueDate: "in 2 days", status: "submitted", grade: undefined, maxGrade: 100, description: "Draft a full-funnel campaign plan with channel mix, budget and KPIs for the brief provided in Module 2." },
   { id: "sa3", title: "Assignment 3: Project Charter", course: "PMP Certification Prep", dueDate: "in 5 days", status: "pending", grade: undefined, maxGrade: 100, description: "Produce a project charter including scope, stakeholders, milestones and a risk register." },
   { id: "sa4", title: "Assignment 1: OD Proposal", course: "Strategic Human Resources", dueDate: "in 9 days", status: "pending", grade: undefined, maxGrade: 100, description: "Write an organizational-development proposal addressing the case study's culture and retention challenges." },
-];
-
-const paymentMethods: PaymentMethod[] = [
-  { id: "pm1", type: "card", brand: "Visa", last4: "4242", isDefault: true },
-  { id: "pm2", type: "card", brand: "Mastercard", last4: "5577", isDefault: false },
-  { id: "pm3", type: "bank", brand: "Bank transfer", last4: "8801", isDefault: false },
 ];
 
 const installmentPlan: InstallmentLine[] = [
@@ -309,7 +302,6 @@ export const getStudentAssignment = async (id: string) => {
   const a = studentAssignments.find((x) => x.id === id);
   return a ? clone(a) : null;
 };
-export const getPaymentMethods = () => respond(paymentMethods);
 export const getInstallments = () => respond(installmentPlan);
 export const getFavorites = () => respond(favorites);
 export const getTranscript = () => respond(buildTranscript());

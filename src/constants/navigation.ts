@@ -549,11 +549,6 @@ export const STUDENT_NAV: NavSection[] = [
       { titleKey: "billing", href: "/student/billing", icon: "ReceiptText" },
       { titleKey: "payments", href: "/student/installments", icon: "Coins" },
       {
-        titleKey: "paymentMethods",
-        href: "/student/payment-methods",
-        icon: "CreditCard",
-      },
-      {
         titleKey: "notifications",
         href: "/student/notifications",
         icon: "Bell",
