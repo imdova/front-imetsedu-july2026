@@ -119,6 +119,7 @@ Impact = how much it hurts maintainability, speed, security or users. Risk = cha
 - From an earlier audit (memory, not re-verified today): the VdoCipher secret was readable through the public `GET /general-settings`; it should be rotated and removed from that response. **Rotating it is yours to do.**
 
 **F5. Content-integrity gap on live landing pages.** *(impact high / risk: legal & trust)*
+- **Status 2026-12-16:** the offer pages no longer show the invented review cards or rating (removed at the owner's request), and the faculty and alumni sections are not on them. **Still open:** named testimonials written in code on the free-lecture pages, `/lp/cphq` and `/lp/free-courses`. The two lines below are the original audit.
 - The ESLint config itself records that `student-review-cards.tsx` (5 invented named reviews with stock portraits), `healthcare-faculty-section.tsx` (invented faculty, placeholder LinkedIn links) and `alumni-section.tsx` (6 invented alumni) are still used by `/lp/mix/cphq`, `/lp/mix/cphq2`, `/arab/mix/cphq`, next to a hard-coded "96% recommend · 52 reviews".
 - The same fabricated content was already removed from course pages. Presenting invented testimonials as real is a consumer-protection and credibility risk for a medical school. **I will not change this without your decision** (see §9).
 
