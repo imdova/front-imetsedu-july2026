@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { IconUploadField } from "./icon-upload-field";
+import { CategoryFaqFields, fromFaqRows, toFaqRows, type CategoryFaq } from "./category-faq-fields";
 
 export const slugify = (s: string) =>
   s
@@ -38,7 +39,7 @@ export interface TaxonomyInitial {
   metaDescriptionAr?: string;
   metaKeywordsEn?: string[];
   metaKeywordsAr?: string[];
-  faqs?: { questionEn?: string; questionAr?: string; answerEn?: string; answerAr?: string }[];
+  faqs?: CategoryFaq[];
 }
 
 interface TaxonomyFormProps {
@@ -73,9 +74,7 @@ export function TaxonomyForm({ initial, isEdit, lead, strict = false, save }: Ta
   const [kwAr, setKwAr] = React.useState<string[]>(initial?.metaKeywordsAr ?? []);
   const [kwEnInput, setKwEnInput] = React.useState("");
   const [kwArInput, setKwArInput] = React.useState("");
-  const [faqs, setFaqs] = React.useState<{ q: string; a: string }[]>(
-    (initial?.faqs ?? []).map((f) => ({ q: f.questionEn ?? "", a: f.answerEn ?? "" })),
-  );
+  const [faqs, setFaqs] = React.useState(() => toFaqRows(initial?.faqs));
   const [submitting, setSubmitting] = React.useState(false);
 
   const onNameEn = (v: string) => {
@@ -94,15 +93,7 @@ export function TaxonomyForm({ initial, isEdit, lead, strict = false, save }: Ta
     if (kwEn.length) seo.metaKeywordsEn = kwEn;
     if (kwAr.length) seo.metaKeywordsAr = kwAr;
 
-    // The form has one question and one answer box; both languages receive them.
-    const cleanFaqs = faqs
-      .filter((f) => f.q.trim() || f.a.trim())
-      .map((f) => ({
-        questionEn: f.q.trim(),
-        questionAr: f.q.trim(),
-        answerEn: f.a.trim(),
-        answerAr: f.a.trim(),
-      }));
+    const cleanFaqs = fromFaqRows(faqs);
 
     const input: CreateCategoryInput = {
       nameEn: nameEn.trim(),
@@ -265,45 +256,7 @@ export function TaxonomyForm({ initial, isEdit, lead, strict = false, save }: Ta
                 <h2 className="font-heading text-lg font-bold">{t("catFaqTitle")}</h2>
                 <p className="text-sm text-muted-foreground">{t("catFaqHint")}</p>
               </div>
-              {faqs.map((f, i) => (
-                <div key={i} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-2">
-                  <Input
-                    value={f.q}
-                    placeholder="Q"
-                    onChange={(e) =>
-                      setFaqs((p) => p.map((x, idx) => (idx === i ? { ...x, q: e.target.value } : x)))
-                    }
-                  />
-                  <div className="flex gap-2">
-                    <Input
-                      value={f.a}
-                      placeholder="A"
-                      onChange={(e) =>
-                        setFaqs((p) => p.map((x, idx) => (idx === i ? { ...x, a: e.target.value } : x)))
-                      }
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="size-9 shrink-0 text-destructive"
-                      onClick={() => setFaqs((p) => p.filter((_, idx) => idx !== i))}
-                    >
-                      <X className="size-4" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="gap-1.5 text-primary"
-                onClick={() => setFaqs((p) => [...p, { q: "", a: "" }])}
-              >
-                <Plus className="size-4" />
-                {t("catAddFaq")}
-              </Button>
+              <CategoryFaqFields rows={faqs} onChange={setFaqs} />
             </CardContent>
           </Card>
         </div>
