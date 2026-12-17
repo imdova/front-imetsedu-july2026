@@ -33,6 +33,13 @@ export async function GET(
         <div style={{ fontSize: 26, opacity: 0.85 }}>imetsedu.com/blog</div>
       </div>
     ),
-    { width: 1200, height: 630 },
+    {
+      width: 1200,
+      height: 630,
+      // The image depends on the slug alone, but the default was `max-age=0`, so
+      // every crawler and every share re-rendered it. Day-long, with a week of
+      // stale-while-revalidate.
+      headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800" },
+    },
   );
 }

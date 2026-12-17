@@ -34,6 +34,17 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Images and icons copied from `public/`. Next serves them with
+        // `max-age=0`, so every repeat visit re-asked the server for the logo,
+        // the hero photo and the partner logos (a 304 each, but a round trip each).
+        // Their names are not content-hashed, so a day is as long as a replaced
+        // file should stay stale; `stale-while-revalidate` lets a returning
+        // visitor see the cached copy while the browser refreshes it. The negative
+        // lookahead keeps this off `/_next/`, which already ships immutable.
+        source: "/:file((?!_next/).*\\.(?:svg|png|jpg|jpeg|webp|avif|gif|ico))",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      },
+      {
         // The job application records a spoken answer. A later entry wins for
         // the same key, and it applies to this one page only.
         source: "/ar/jobs/:slug/apply",

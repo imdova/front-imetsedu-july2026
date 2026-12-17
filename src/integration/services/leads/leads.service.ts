@@ -26,6 +26,8 @@ export function updateLead(id: string, input: UpdateLeadDto): Promise<Result<Lea
 export function checkLeadPhone(phone: string): Promise<Result<{ exists: boolean; leadId?: string }>> {
   return api.get<{ exists: boolean; leadId?: string }>(LEADS_API.CHECK_PHONE(phone), {
     requireAuth: false,
+    // Keyed by a phone number and answers "does this lead exist": a lead created a minute ago must be found.
+    revalidate: false,
   });
 }
 

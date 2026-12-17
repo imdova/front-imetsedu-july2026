@@ -116,5 +116,9 @@ export function deleteCertificate(id: string): Promise<Result<void>> {
 }
 
 export function verifyCertificateByCode(code: string): Promise<Result<Certificate>> {
-  return api.get<Certificate>(`/certificates/verify/${encodeURIComponent(code)}`, { requireAuth: false });
+  return api.get<Certificate>(`/certificates/verify/${encodeURIComponent(code)}`, {
+    requireAuth: false,
+    // A verification answers "is this certificate valid right now": never from the 5-minute data cache.
+    revalidate: false,
+  });
 }

@@ -64,6 +64,8 @@ export async function getProfile(accessToken?: string): Promise<Result<AuthUserD
     ? await api.get<AuthUserDto>("/users/me", {
         requireAuth: false,
         headers: { Authorization: `Bearer ${accessToken}` },
+        // `requireAuth: false` makes this look like a public GET; it is one user's profile and must never sit in the shared data cache.
+        revalidate: false,
       })
     : await api.get<AuthUserDto>("/users/me");
   if (!res.ok) return res;
