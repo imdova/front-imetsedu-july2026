@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import type { AudiencePersona } from "@/features/marketing/lib/course-content";
+import type { AudiencePersona } from "@/content/courses";
 
 /**
  * "Who This Program Is For" as persona cards that open to explain why the

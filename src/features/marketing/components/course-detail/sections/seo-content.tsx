@@ -1,6 +1,6 @@
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import type { SeoSection } from "@/features/marketing/lib/course-content";
+import type { SeoSection } from "@/content/courses";
 
 /* ------------------------------------------------------------------ */
 /* SEO long-form content (What is X / Why become Y)                    */

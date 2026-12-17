@@ -28,7 +28,7 @@ import {
 } from "@/features/marketing/components/landing/blocks";
 import { FormEyebrow, LandingHero } from "@/features/marketing/components/landing/hero";
 import { StickyApplyBar } from "@/features/marketing/components/landing/sections";
-import { AR, EN } from "@/features/marketing/content/landing/partnership";
+import { AR, EN } from "@/content/landing/partnership";
 
 const PATH = "/lp/partnership";
 

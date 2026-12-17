@@ -32,8 +32,6 @@ const COMPARE_DIR = join(
   dirname(fileURLToPath(import.meta.url)),
   "..",
   "src",
-  "features",
-  "marketing",
   "content",
   "compare",
 );
@@ -42,8 +40,6 @@ const CONTENT_DIR = join(
   dirname(fileURLToPath(import.meta.url)),
   "..",
   "src",
-  "features",
-  "marketing",
   "content",
   "geo",
 );

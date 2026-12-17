@@ -18,7 +18,7 @@ import { dal } from "@/lib/dal";
 import { MasterCurriculumAccordion } from "@/features/marketing/components/master-curriculum-accordion";
 import {
   AUTH, CPHQ_FAQS, CPHQ_FEATURES, PAY_METHODS, STATS, STEPS, STUDENT_VIDEOS,
-} from "@/features/marketing/content/cphq-offer";
+} from "@/content/landing/cphq-offer";
 
 /**
  * The CPHQ course offer page, shared by /lp/mix/cphq and /arab/mix/cphq. The two differ only in

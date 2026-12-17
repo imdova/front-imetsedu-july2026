@@ -39,7 +39,7 @@ import {
   StatsBand,
   StickyApplyBar,
 } from "@/features/marketing/components/landing/sections";
-import { AR, EN } from "@/features/marketing/content/landing/healthcare-licensing";
+import { AR, EN } from "@/content/landing/healthcare-licensing";
 
 const PATH = "/lp/healthcare-licensing";
 const COURSE = "Gulf Healthcare Licensing & Placement Program";

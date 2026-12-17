@@ -16,7 +16,7 @@ import { LeadFormModal } from "@/features/marketing/components/lead-form-modal";
 import { SimpleLeadForm } from "@/features/marketing/components/simple-lead-form";
 import { StudentVideoReviews } from "@/features/marketing/components/student-video-reviews";
 import { YouTubePlayer } from "@/features/marketing/components/youtube-player";
-import { AUTH, PAY_METHODS, STATS, STEPS, STUDENT_VIDEOS } from "@/features/marketing/content/cphq-offer";
+import { AUTH, PAY_METHODS, STATS, STEPS, STUDENT_VIDEOS } from "@/content/landing/cphq-offer";
 
 /* Palette: royal blue = primary identity · gold = CTA / accent only (matches campaign creative) */
 export const BLUE_GRAD =

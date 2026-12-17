@@ -1,7 +1,7 @@
 /**
  * Bundled knowledge-check quizzes for free-lecture programs, keyed by slug with
  * a sensible healthcare-quality default. Mirrors the "bundled content" pattern
- * used elsewhere (course-content.ts, hospital-curriculum.ts) — no backend field
+ * used elsewhere (content/courses, hospital-curriculum.ts) — no backend field
  * yet, so questions live in code and can later move to the model.
  */
 export interface QuizQuestion {

@@ -36,7 +36,7 @@ export function plainTextFromHtml(input: string): string {
 
 /**
  * Build a short on-page summary + modal paragraphs from a long course
- * description. A bespoke summary (from course-content) always wins.
+ * description. A bespoke summary (from content/courses) always wins.
  */
 export function buildCourseAbout(
   description: string,

@@ -35,7 +35,7 @@ import {
   StatsBand,
   StickyApplyBar,
 } from "@/features/marketing/components/landing/sections";
-import { AR, EN } from "@/features/marketing/content/landing/cphq";
+import { AR, EN } from "@/content/landing/cphq";
 
 const PATH = "/lp/cphq";
 const COURSE = "CPHQ Exam Prep";

@@ -6,8 +6,8 @@
  *                                       every course's admin-set SEO title in the CMS
  *
  * Covers the four page kinds the audit named:
- *   country  src/features/marketing/content/geo/*.json      → { absolute: title }
- *   compare  src/features/marketing/content/compare/*.json  → { absolute: title }
+ *   country  src/content/geo/*.json                     → { absolute: title }
+ *   compare  src/content/compare/*.json                 → { absolute: title }
  *   course   bundled `pageSeo` titles (+ live admin titles)  → { absolute: title }
  *   blog     seoTitle || title                               → { absolute: … }
  * plus the job-title builder, which has to hold the limit for any input.
@@ -29,10 +29,10 @@ import {
   jobTitle,
   renderedTitle,
 } from "../src/lib/seo-titles.ts";
-import { getCourseContent } from "../src/features/marketing/lib/course-content.ts";
+import { getCourseContent } from "../src/content/courses/index.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const CONTENT = join(HERE, "..", "src", "features", "marketing", "content");
+const CONTENT = join(HERE, "..", "src", "content");
 const API = process.env.NEXT_PUBLIC_API_URL || "https://main-api.imetsedu.com";
 const LIVE = process.env.TITLES_LIVE === "1";
 

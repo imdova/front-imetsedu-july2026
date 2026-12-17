@@ -5,4 +5,4 @@ messages
 business-documents
 e2e/.out
 package-lock.json
-src/features/marketing/content
+src/content

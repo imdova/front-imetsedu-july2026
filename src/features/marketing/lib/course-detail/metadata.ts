@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import type { CourseRow } from "@/types";
 import { SITE_NAME, seoAlternates, socialMeta, metaDescription } from "@/lib/seo";
 import { mergeSeo } from "@/lib/public-seo";
-import { getCourseContent } from "@/features/marketing/lib/course-content";
+import { getCourseContent } from "@/content/courses";
 
 /** Title, description, canonical, robots and social card of one course page. */
 export function courseDetailMetadata(

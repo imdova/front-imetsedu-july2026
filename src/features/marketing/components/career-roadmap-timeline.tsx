@@ -4,7 +4,7 @@ import * as React from "react";
 import { Award, Briefcase, Compass } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import type { CareerRole } from "@/features/marketing/lib/course-content";
+import type { CareerRole } from "@/content/courses";
 
 /**
  * Career ladder as a climbing staircase: entry level sits at the bottom-left and

@@ -1,6 +1,6 @@
 import { ChevronRight } from "lucide-react";
 
-import type { FaqGroup } from "@/features/marketing/lib/course-content";
+import type { FaqGroup } from "@/content/courses";
 
 import { tr } from "./tr";
 

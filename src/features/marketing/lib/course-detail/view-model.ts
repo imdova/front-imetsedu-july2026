@@ -2,7 +2,7 @@ import { BarChart3, CalendarDays, Clock, Globe, PlayCircle } from "lucide-react"
 
 import type { CourseRow } from "@/types";
 import { localeUrl } from "@/lib/seo";
-import { getCourseContent, ratingDistribution } from "@/features/marketing/lib/course-content";
+import { getCourseContent, ratingDistribution } from "@/content/courses";
 import { comparisonsForCourse } from "@/features/marketing/lib/comparison-pages";
 import { geoCoursePagesFor } from "@/features/marketing/lib/geo-course-pages";
 import { buildCourseAbout } from "@/features/marketing/lib/course-about";

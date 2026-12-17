@@ -1,5 +1,5 @@
 import type { CourseRow } from "@/types";
-import type { getCourseContent } from "@/features/marketing/lib/course-content";
+import type { getCourseContent } from "@/content/courses";
 import { parseAudienceItems } from "@/features/marketing/components/course-who-should-attend";
 
 /** The FAQ shown on the page, and the flat list the FAQPage markup mirrors. */

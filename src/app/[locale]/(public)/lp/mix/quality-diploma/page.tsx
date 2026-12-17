@@ -15,7 +15,7 @@ import { DiscountCountdown } from "@/features/marketing/components/discount-coun
 import { LeadFormModal } from "@/features/marketing/components/lead-form-modal";
 import { MasterCurriculumAccordion } from "@/features/marketing/components/master-curriculum-accordion";
 import { WhatsAppFab } from "@/features/marketing/components/whatsapp-fab";
-import { CPHQ_FAQS } from "@/features/marketing/content/cphq-offer";
+import { CPHQ_FAQS } from "@/content/landing/cphq-offer";
 import { dal } from "@/lib/dal";
 import { resolveSeoMetadata } from "@/lib/public-seo";
 import { cn } from "@/lib/utils";

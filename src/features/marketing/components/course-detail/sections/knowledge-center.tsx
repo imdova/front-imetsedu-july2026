@@ -1,7 +1,7 @@
 import { BookOpen, ChevronRight } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import type { FaqItem, KnowledgeGroup } from "@/features/marketing/lib/course-content";
+import type { FaqItem, KnowledgeGroup } from "@/content/courses";
 import { KnowledgeTimeline } from "@/features/marketing/components/knowledge-timeline";
 
 /* ------------------------------------------------------------------ */

@@ -14,7 +14,7 @@ import {
 import type {
   FaqItem,
   KnowledgeGroup,
-} from "@/features/marketing/lib/course-content";
+} from "@/content/courses";
 
 /**
  * Knowledge Center timeline. The content lives in native <details> elements

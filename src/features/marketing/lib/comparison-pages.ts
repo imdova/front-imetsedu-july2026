@@ -1,7 +1,7 @@
-import cphqVsCic from "../content/compare/cphq-vs-cic.json";
-import qualityCertifications from "../content/compare/healthcare-quality-certifications.json";
-import cphqVsDiploma from "../content/compare/cphq-vs-healthcare-quality-diploma.json";
-import cicVsDiploma from "../content/compare/infection-control-cic-vs-diploma.json";
+import cphqVsCic from "@/content/compare/cphq-vs-cic.json";
+import qualityCertifications from "@/content/compare/healthcare-quality-certifications.json";
+import cphqVsDiploma from "@/content/compare/cphq-vs-healthcare-quality-diploma.json";
+import cicVsDiploma from "@/content/compare/infection-control-cic-vs-diploma.json";
 import type { GeoSection } from "./geo-course-pages";
 
 /**

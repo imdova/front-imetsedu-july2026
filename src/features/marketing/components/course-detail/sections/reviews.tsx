@@ -2,7 +2,7 @@ import { Star } from "lucide-react";
 
 import { getInitials } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import type { CourseReview } from "@/features/marketing/lib/course-content";
+import type { CourseReview } from "@/content/courses";
 
 import { tr } from "./tr";
 

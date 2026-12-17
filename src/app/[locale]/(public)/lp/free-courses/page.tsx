@@ -30,7 +30,7 @@ import {
   StatsBand,
   StickyApplyBar,
 } from "@/features/marketing/components/landing/sections";
-import { AR, EN } from "@/features/marketing/content/landing/free-courses";
+import { AR, EN } from "@/content/landing/free-courses";
 
 const PATH = "/lp/free-courses";
 const COURSE = "Free Healthcare Courses";

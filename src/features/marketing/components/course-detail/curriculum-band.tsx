@@ -1,5 +1,5 @@
 import { CourseCurriculum } from "@/features/marketing/components/course-curriculum";
-import { resolveModuleOutcomes, resolveModuleTopics } from "@/features/marketing/lib/course-content";
+import { resolveModuleOutcomes, resolveModuleTopics } from "@/content/courses";
 import { resolveModuleDetail } from "@/features/marketing/lib/hospital-curriculum";
 import { CourseSectionBand } from "./sections/section-band";
 import type { CourseDetailProps } from "./types";

@@ -1,17 +1,17 @@
-import egypt from "../content/geo/egypt.json";
-import saudiArabia from "../content/geo/saudi-arabia.json";
-import uae from "../content/geo/uae.json";
-import ipcEgypt from "../content/geo/infection-control-diploma-egypt.json";
-import ipcSaudiArabia from "../content/geo/infection-control-diploma-saudi-arabia.json";
-import ipcUae from "../content/geo/infection-control-diploma-uae.json";
-import hmEgypt from "../content/geo/hospital-management-diploma-egypt.json";
-import hmSaudiArabia from "../content/geo/hospital-management-diploma-saudi-arabia.json";
-import hmUae from "../content/geo/hospital-management-diploma-uae.json";
-import kuwait from "../content/geo/kuwait.json";
-import qatar from "../content/geo/qatar.json";
-import oman from "../content/geo/oman.json";
-import jordan from "../content/geo/jordan.json";
-import ipcKuwait from "../content/geo/infection-control-diploma-kuwait.json";
+import egypt from "@/content/geo/egypt.json";
+import saudiArabia from "@/content/geo/saudi-arabia.json";
+import uae from "@/content/geo/uae.json";
+import ipcEgypt from "@/content/geo/infection-control-diploma-egypt.json";
+import ipcSaudiArabia from "@/content/geo/infection-control-diploma-saudi-arabia.json";
+import ipcUae from "@/content/geo/infection-control-diploma-uae.json";
+import hmEgypt from "@/content/geo/hospital-management-diploma-egypt.json";
+import hmSaudiArabia from "@/content/geo/hospital-management-diploma-saudi-arabia.json";
+import hmUae from "@/content/geo/hospital-management-diploma-uae.json";
+import kuwait from "@/content/geo/kuwait.json";
+import qatar from "@/content/geo/qatar.json";
+import oman from "@/content/geo/oman.json";
+import jordan from "@/content/geo/jordan.json";
+import ipcKuwait from "@/content/geo/infection-control-diploma-kuwait.json";
 
 /**
  * Country landing pages for a course (`/cphq-course/egypt`).
@@ -27,7 +27,7 @@ import ipcKuwait from "../content/geo/infection-control-diploma-kuwait.json";
  * runs on `prebuild` and fails the build if any country drops under 600 words
  * per locale, or if two countries' pages are more similar than the threshold.
  *
- * Adding a country: write `content/geo/<country>.json`, register it below, and
+ * Adding a country: write `src/content/geo/<country>.json`, register it below, and
  * run `npm run check:geo`. Prices are NOT written into the JSON — `{price}` is
  * substituted at render from the course's stored offer in that currency, so a
  * price change in the admin never leaves a stale number on a landing page.

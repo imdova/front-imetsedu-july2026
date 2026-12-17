@@ -2,7 +2,7 @@ import { FileText, ShieldCheck, RefreshCcw, GraduationCap, Mail } from "lucide-r
 
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import { POLICIES, POLICY_ORDER, type PolicyDoc as Doc } from "@/features/public/lib/policy-content";
+import { POLICIES, POLICY_ORDER, type PolicyDoc as Doc } from "@/content/policies";
 
 const ICONS: Record<string, React.ElementType> = {
   terms: FileText,

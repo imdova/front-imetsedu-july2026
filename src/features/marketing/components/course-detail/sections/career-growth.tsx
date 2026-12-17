@@ -1,4 +1,4 @@
-import type { CareerOpportunity, CareerRole } from "@/features/marketing/lib/course-content";
+import type { CareerOpportunity, CareerRole } from "@/content/courses";
 import { CareerRoadmapTimeline } from "@/features/marketing/components/career-roadmap-timeline";
 
 import { tr } from "./tr";

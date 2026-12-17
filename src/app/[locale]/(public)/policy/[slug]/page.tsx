@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 
 import { PolicyDoc } from "@/features/public/components/policy-doc";
-import { POLICIES, POLICY_ORDER } from "@/features/public/lib/policy-content";
+import { POLICIES, POLICY_ORDER } from "@/content/policies";
 import { metaDescription, staticPageMeta } from "@/lib/seo";
 
 export function generateStaticParams() {

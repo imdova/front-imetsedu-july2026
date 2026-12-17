@@ -43,7 +43,7 @@ const eslintConfig = defineConfig([
      * Widen `files` below once those are resolved.
      */
     files: [
-      "src/features/marketing/lib/course-content.ts",
+      "src/content/courses/*.ts",
       "src/features/marketing/components/course-*.{ts,tsx}",
       "src/app/**/courses/**/*.{ts,tsx}",
     ],
