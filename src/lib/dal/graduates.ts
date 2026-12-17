@@ -115,13 +115,24 @@ export type JoinInfo = svc.JoinInfoDto;
 export async function fetchJoinInfo(slug: string): Promise<Result<JoinInfo>> { return svc.getJoinInfo(slug); }
 export async function submitGraduate(
   slug: string,
-  input: { firstName: string; lastName: string; country: string; speciality: string; photo: File },
+  input: {
+    firstName: string; lastName: string; country: string; speciality: string; photo: File;
+    whatsapp: string; jobTitle?: string; workplace?: string; linkedin?: string; comment?: string;
+    consentGallery: boolean; consentMarketing: boolean;
+  },
 ): Promise<Result<{ success: boolean; name: string; cohort: string }>> {
   const form = new FormData();
   form.append("firstName", input.firstName);
   form.append("lastName", input.lastName);
   form.append("country", input.country);
   form.append("speciality", input.speciality);
+  form.append("whatsapp", input.whatsapp);
+  for (const k of ["jobTitle", "workplace", "linkedin", "comment"] as const) {
+    const v = input[k]?.trim();
+    if (v) form.append(k, v);
+  }
+  form.append("consentGallery", String(input.consentGallery));
+  form.append("consentMarketing", String(input.consentMarketing));
   form.append("photo", input.photo, input.photo.name);
   return svc.submitGraduate(slug, form);
 }
