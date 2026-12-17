@@ -31,9 +31,52 @@ const COMPLETION_FIELDS: (keyof StudentProfile)[] = [
   "name", "email", "phone", "country", "specialty", "educationLevel", "jobTitle", "dateOfBirth", "gender", "whatsApp",
 ];
 
-export function mapStudentProfile(raw: any): StudentProfile {
-  const u = raw?.user ?? raw ?? {};
-  const lead = raw?.lead ?? {};
+interface RawStudentUser {
+  name?: string;
+  email?: string;
+  number?: string;
+  phone?: string;
+  phoneCountryCode?: string;
+  whatsApp?: string;
+  whatsAppCountryCode?: string;
+  country?: string;
+  city?: string;
+  specialty?: string;
+  educationLevel?: string;
+  jobTitle?: string;
+  professionalTitle?: string;
+  aboutMe?: string;
+  bio?: string;
+  dateOfBirth?: string;
+  birthday?: string;
+  gender?: string;
+  image?: string;
+  avatarUrl?: string;
+  linkedInUrl?: string;
+  createdAt?: string;
+  isActive?: boolean;
+}
+interface RawStudentLead {
+  fullName?: string;
+  phone?: string;
+  phoneCountryCode?: string;
+  whatsApp?: string;
+  whatsAppCountryCode?: string;
+  country?: string;
+  specialty?: string;
+  educationLevel?: string;
+  jobTitle?: string;
+  dateOfBirth?: string;
+  gender?: string;
+}
+export interface RawStudentProfile extends RawStudentUser {
+  user?: RawStudentUser;
+  lead?: RawStudentLead;
+}
+
+export function mapStudentProfile(raw: RawStudentProfile): StudentProfile {
+  const u: RawStudentUser = raw?.user ?? raw ?? {};
+  const lead: RawStudentLead = raw?.lead ?? {};
   const dob = u.dateOfBirth ?? u.birthday ?? lead.dateOfBirth ?? "";
   const profile: StudentProfile = {
     name: u.name ?? lead.fullName ?? "—",

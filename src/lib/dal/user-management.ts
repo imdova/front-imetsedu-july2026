@@ -9,6 +9,7 @@ import type { UmUser, UmStats, UmDepartment, UmRole, UmInvitation } from "@/lib/
 import type { UserDetail } from "@/lib/db/admin";
 import {
   mapStaff, computeUmStats, mapDepartment, mapRole, mapInvitation, grantedToPermissions,
+  type RawStaff, type RawDepartment, type RawInvitation,
 } from "@/lib/admin/map-user-mgmt";
 
 async function wrap<T>(fn: () => Promise<T>, msg: string): Promise<Result<T>> {
@@ -29,7 +30,7 @@ export const fetchUmUsers = async (): Promise<Result<UmUser[]>> => {
   const res = await api.get<unknown>("/user-management/staff", { params: { limit: 200 } });
   if (!res.ok) return res;
   try {
-    return ok(arr<any>(res.data).map(mapStaff));
+    return ok(arr<RawStaff>(res.data).map(mapStaff));
   } catch (err) {
     return fail(toMessage(err, "Failed to load users"));
   }
@@ -39,7 +40,7 @@ export const fetchUmStats = async (): Promise<Result<UmStats>> => {
   const res = await api.get<unknown>("/user-management/staff", { params: { limit: 200 } });
   if (!res.ok) return res;
   try {
-    return ok(computeUmStats(arr<any>(res.data).map(mapStaff)));
+    return ok(computeUmStats(arr<RawStaff>(res.data).map(mapStaff)));
   } catch (err) {
     return fail(toMessage(err, "Failed to load user stats"));
   }
@@ -50,7 +51,7 @@ export const fetchUmUser = async (id: string): Promise<Result<UserDetail>> => {
   const res = await api.get<unknown>(`/user-management/staff/${id}`);
   if (!res.ok) return res;
   try {
-    const raw = one<any>(res.data);
+    const raw = one<RawStaff>(res.data);
     const u = mapStaff(raw);
     const detail: UserDetail = {
       id: u.id,
@@ -91,7 +92,7 @@ export const updateUmUser = async (
   const res = await api.patch<unknown>(`/user-management/staff/${id}`, patch);
   if (!res.ok) return res;
   try {
-    return ok(mapStaff(one<any>(res.data)));
+    return ok(mapStaff(one<RawStaff>(res.data)));
   } catch (err) {
     return fail(toMessage(err, "Failed to update user"));
   }
@@ -104,7 +105,7 @@ export const fetchUmDepartments = async (): Promise<Result<UmDepartment[]>> => {
   const res = await api.get<unknown>("/user-management/departments");
   if (!res.ok) return res;
   try {
-    return ok(arr<any>(res.data).map(mapDepartment));
+    return ok(arr<RawDepartment>(res.data).map(mapDepartment));
   } catch (err) {
     return fail(toMessage(err, "Failed to load departments"));
   }
@@ -113,13 +114,13 @@ export const fetchUmDepartments = async (): Promise<Result<UmDepartment[]>> => {
 export const createUmDepartment = async (input: { name: string }): Promise<Result<UmDepartment>> => {
   const res = await api.post<unknown>("/user-management/departments", input);
   if (!res.ok) return res;
-  return ok(mapDepartment(one<any>(res.data)));
+  return ok(mapDepartment(one<RawDepartment>(res.data)));
 };
 
 export const renameUmDepartment = async (id: string, name: string): Promise<Result<UmDepartment>> => {
   const res = await api.patch<unknown>(`/user-management/departments/${id}`, { name });
   if (!res.ok) return res;
-  return ok(mapDepartment(one<any>(res.data)));
+  return ok(mapDepartment(one<RawDepartment>(res.data)));
 };
 
 export const deleteUmDepartment = (id: string): Promise<Result<void>> =>
@@ -174,7 +175,7 @@ export const fetchUmInvitations = async (): Promise<Result<UmInvitation[]>> => {
   const res = await api.get<unknown>("/user-management/invitations");
   if (!res.ok) return res;
   try {
-    return ok(arr<any>(res.data).map(mapInvitation));
+    return ok(arr<RawInvitation>(res.data).map(mapInvitation));
   } catch (err) {
     return fail(toMessage(err, "Failed to load invitations"));
   }

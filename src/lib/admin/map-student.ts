@@ -3,6 +3,28 @@ import type { SmStudent, SmStats, SmPayment, SmGender } from "@/lib/db/students-
 
 const initials = (n: string) => n.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("");
 
+/** Raw backend student doc (`GET /students`) — only the fields the mapper reads. */
+export interface RawStudent {
+  _id?: string;
+  id?: string;
+  name?: string;
+  fullName?: string;
+  email?: string;
+  number?: string;
+  phone?: string;
+  country?: string;
+  gender?: unknown;
+  specialty?: string;
+  leadSource?: unknown;
+  source?: unknown;
+  salesAgent?: unknown;
+  assignedGroup?: unknown;
+  payment?: unknown;
+  totalAmount?: unknown;
+  certificates?: unknown;
+  createdAt?: string;
+}
+
 function payment(v: unknown): SmPayment {
   const s = String(v ?? "").toLowerCase();
   return (["paid", "partial", "pending", "unpaid"] as const).find((p) => p === s) ?? "pending";
@@ -24,10 +46,10 @@ function label(v: unknown): string | null {
   return String(v);
 }
 
-export function mapStudent(raw: any): SmStudent {
+export function mapStudent(raw: RawStudent): SmStudent {
   const name = raw?.name ?? raw?.fullName ?? "—";
   return {
-    id: raw?._id ?? raw?.id,
+    id: raw?._id ?? raw?.id as string,
     name,
     email: raw?.email ?? "",
     phone: raw?.number ?? raw?.phone ?? "",
@@ -39,7 +61,7 @@ export function mapStudent(raw: any): SmStudent {
     assignedGroup: label(raw?.assignedGroup),
     payment: payment(raw?.payment),
     totalAmount: typeof raw?.totalAmount === "number" ? raw.totalAmount : null,
-    certificates: Array.isArray(raw?.certificates) ? raw.certificates.length : raw?.certificates ?? 0,
+    certificates: Array.isArray(raw?.certificates) ? raw.certificates.length : raw?.certificates as number ?? 0,
     joinedAt: String(raw?.createdAt ?? "").slice(0, 10) || "—",
     initials: initials(name),
   };

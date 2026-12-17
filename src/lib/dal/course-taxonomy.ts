@@ -12,15 +12,15 @@ import { toTaxonomyRow, toCourseSubcategory, toCourseVariable } from "@/lib/cour
 
 const arr = <T>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : ((x as { data?: T[] })?.data ?? []));
 
-async function mapList<T>(
+async function mapList<R, T>(
   call: () => Promise<Result<unknown>>,
-  map: (raw: any) => T,
+  map: (raw: R) => T,
   msg: string,
 ): Promise<Result<T[]>> {
   const res = await call();
   if (!res.ok) return res;
   try {
-    return ok(arr<any>(res.data).map(map));
+    return ok(arr<R>(res.data).map(map));
   } catch (err) {
     return fail(toMessage(err, msg));
   }
@@ -47,7 +47,24 @@ export interface PublicCategory {
   faqs: { questionEn: string; questionAr: string; answerEn: string; answerAr: string }[];
 }
 
-const toPublicCategory = (c: any): PublicCategory => ({
+/** A backend category document — only the fields the public mapper reads. */
+interface RawPublicCategory {
+  _id?: string;
+  id?: string;
+  nameEn?: string;
+  nameAr?: string;
+  slug?: string;
+  icon?: string;
+  image?: string;
+  headlineEn?: string;
+  headlineAr?: string;
+  descriptionEn?: string;
+  descriptionAr?: string;
+  coursesCount?: unknown;
+  faqs?: PublicCategory["faqs"];
+}
+
+const toPublicCategory = (c: RawPublicCategory): PublicCategory => ({
   id: c?._id ?? c?.id ?? "",
   nameEn: c?.nameEn ?? c?.nameAr ?? "—",
   nameAr: c?.nameAr ?? c?.nameEn ?? "—",
@@ -66,10 +83,10 @@ const toPublicCategory = (c: any): PublicCategory => ({
 export const fetchPublicCategories = (): Promise<Result<PublicCategory[]>> =>
   mapList(categoriesSvc.listCategories, toPublicCategory, "Failed to load categories");
 
-export const fetchCourseCategory = async (id: string): Promise<Result<any>> =>
+export const fetchCourseCategory = async (id: string) =>
   categoriesSvc.getCategoryById(id);
 
-export const fetchCourseSubcategory = async (id: string): Promise<Result<any>> =>
+export const fetchCourseSubcategory = async (id: string) =>
   subCategoriesSvc.getSubCategoryById(id);
 export const fetchCourseTags = (): Promise<Result<TaxonomyRow[]>> =>
   mapList(tagsSvc.listTags, toTaxonomyRow, "Failed to load tags");

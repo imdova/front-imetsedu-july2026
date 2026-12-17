@@ -6,14 +6,29 @@
  */
 import type { CrmStats } from "@/lib/db/crm";
 import { getInitials } from "@/lib/utils";
-import { STAGE_MAP, mapLead } from "@/lib/crm/map-lead";
+import { STAGE_MAP, mapLead, type RawLead } from "@/lib/crm/map-lead";
 
 const CANONICAL_STAGES = ["new", "contacted", "waiting_payment", "enrolled", "lost"] as const;
 
-export function mapCrmStats(raw: any): CrmStats {
+/** Raw backend dashboard document — only the fields the mapper reads. */
+interface RawCrmDashboard {
+  pipelineFunnel?: { stage?: string; count?: number }[];
+  totalLeads?: number;
+  newLeads?: number;
+  conversion?: number;
+  pipelineValue?: number;
+  leadSources?: { source?: string; count?: number }[];
+  topCounselors?: { name?: string; totalLeads?: number; enrolled?: number; hot?: number }[];
+  lateFollowUps?: number;
+  hotLeads?: number;
+  inFlight?: number;
+  recentLeads?: RawLead[];
+}
+
+export function mapCrmStats(raw: RawCrmDashboard | null | undefined): CrmStats {
   const counts: Record<string, number> = {};
   for (const f of raw?.pipelineFunnel ?? []) {
-    const key = STAGE_MAP[f?.stage] ?? "new";
+    const key = STAGE_MAP[f?.stage as string] ?? "new";
     counts[key] = (counts[key] ?? 0) + (f?.count ?? 0);
   }
   const byStage = CANONICAL_STAGES.map((key) => ({ key, name: key, count: counts[key] ?? 0 }));
@@ -24,8 +39,8 @@ export function mapCrmStats(raw: any): CrmStats {
     conversionRate: Math.round(raw?.conversion ?? 0),
     pipelineValue: raw?.pipelineValue ?? 0,
     byStage,
-    bySource: (raw?.leadSources ?? []).map((s: any) => ({ source: s?.source ?? "—", count: s?.count ?? 0 })),
-    byCounselor: (raw?.topCounselors ?? []).map((c: any) => ({
+    bySource: (raw?.leadSources ?? []).map((s) => ({ source: s?.source ?? "—", count: s?.count ?? 0 })),
+    byCounselor: (raw?.topCounselors ?? []).map((c) => ({
       name: c?.name ?? "Unassigned",
       initials: getInitials(c?.name ?? "Unassigned"),
       leads: c?.totalLeads ?? 0,

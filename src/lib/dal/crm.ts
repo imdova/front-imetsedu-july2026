@@ -9,6 +9,13 @@ import * as crmSettingsSvc from "@integration/services/crm-settings";
 import * as invoicesSvc from "@integration/services/invoices";
 import * as db from "@/lib/db/crm";
 import { mapLead, STAGE_MAP } from "@/lib/crm/map-lead";
+import type {
+  RawInstallment,
+  RawLead,
+  RawLeadData,
+  RawPaymentPlan,
+  RawReceipt,
+} from "@/lib/crm/map-lead";
 import { mapCrmStats } from "@/lib/crm/map-stats";
 
 const arr = <T>(x: unknown): T[] =>
@@ -368,20 +375,20 @@ export const markInstallmentPaid = async (
 ): Promise<Result<db.Lead>> => {
   const cur = await leadsSvc.getLeadById(leadId);
   if (!cur.ok) return cur;
-  const data: any = (cur.data as any)?.data ?? {};
-  const plans: any[] = Array.isArray(data.paymentPlans) ? [...data.paymentPlans] : [];
+  const data: RawLeadData = (cur.data as { data?: RawLeadData })?.data ?? {};
+  const plans: RawPaymentPlan[] = Array.isArray(data.paymentPlans) ? [...data.paymentPlans] : [];
   if (planIndex < 0 || planIndex >= plans.length) return fail("Plan not found");
 
   const plan = { ...plans[planIndex] };
 
-  plan.installments = (plan.installments ?? []).map((inst: any) =>
+  plan.installments = (plan.installments ?? []).map((inst: RawInstallment) =>
     inst.index === installmentIndex
       ? { ...inst, status: "PAID", paidDate: new Date().toISOString() }
       : inst,
   );
 
-  const receipts: any[] = Array.isArray(plan.receipts) ? [...plan.receipts] : [];
-  const existingIdx = receipts.findIndex((r: any) => r.scope === installmentIndex);
+  const receipts: RawReceipt[] = Array.isArray(plan.receipts) ? [...plan.receipts] : [];
+  const existingIdx = receipts.findIndex((r: RawReceipt) => r.scope === installmentIndex);
   const entry = {
     id: `receipt-${Date.now()}`,
     scope: installmentIndex,
@@ -395,8 +402,8 @@ export const markInstallmentPaid = async (
   else receipts.push(entry);
   plan.receipts = receipts;
 
-  const allPaid = plan.installments.every((inst: any) => inst.status === "PAID");
-  const anyPaid = plan.installments.some((inst: any) => inst.status === "PAID");
+  const allPaid = plan.installments.every((inst: RawInstallment) => inst.status === "PAID");
+  const anyPaid = plan.installments.some((inst: RawInstallment) => inst.status === "PAID");
   plan.status = allPaid ? "PAID" : anyPaid ? "PARTIAL" : "PENDING";
 
   plans[planIndex] = plan;
@@ -568,7 +575,7 @@ export const fetchPipelineView = async (
       .map((s) => ({ key: s.key, name: s.name, order: s.order ?? 0 }));
 
     const leads: db.Lead[] = Object.entries(data.stages ?? {}).flatMap(([stageKey, rows]) =>
-      (rows as unknown[]).map((raw) => {
+      (rows as RawLead[]).map((raw) => {
         const lead = mapLead(raw);
         return { ...lead, stageKey };
       }),
@@ -634,6 +641,14 @@ export const fetchCrmStats = async (): Promise<Result<db.CrmStats>> => {
     return fail(toMessage(err, "Failed to map CRM stats"));
   }
 };
+/** Raw CRM settings record — only the fields the options lookup reads. */
+interface RawCrmSetting {
+  _id?: string;
+  id?: string;
+  nameEn?: string;
+  options?: string[];
+}
+
 /** LIVE: lead-form dropdown options (lead source + specialty + education level)
  * from the CRM settings collection (GET /crm/settings).
  * The API returns objects with `_id` as the primary key and `nameEn` as the
@@ -644,7 +659,7 @@ export const fetchCrmFieldOptions = async (): Promise<Result<{ sources: string[]
   const res = await crmSettingsSvc.listCrmSettings();
   if (!res.ok) return res;
   try {
-    const list: any[] = Array.isArray(res.data) ? res.data : ((res.data as { data?: any[] })?.data ?? []);
+    const list: RawCrmSetting[] = Array.isArray(res.data) ? res.data : ((res.data as { data?: RawCrmSetting[] })?.data ?? []);
 
     /** Find options by known _id first, then fall back to nameEn keyword. */
     const optionsFor = (id: string, kw: string): string[] => {
@@ -664,7 +679,21 @@ export const fetchCrmFieldOptions = async (): Promise<Result<{ sources: string[]
 };
 
 /** Map a backend pipeline (from GET /crm/pipelines `data[]`) to the inventory row. */
-function mapPipelineSummary(p: any): db.PipelineSummary {
+interface RawPipelineSummary {
+  _id?: string;
+  id?: string;
+  title?: string;
+  description?: string;
+  isPrimary?: boolean;
+  salesAgent?: { name?: string } | null;
+  createdAt?: string;
+  leadsCount?: number;
+  enrollmentsCount?: number;
+  revenue?: number;
+  isActive?: boolean;
+}
+
+function mapPipelineSummary(p: RawPipelineSummary | null | undefined): db.PipelineSummary {
   const leads = p?.leadsCount ?? 0;
   const enrollments = p?.enrollmentsCount ?? 0;
   return {
@@ -704,7 +733,7 @@ export const fetchPipelineInventoryStats = async (): Promise<Result<db.PipelineI
   const data = res.data?.data ?? [];
   return ok({
     totalPipelines: s.totalPipelines ?? data.length,
-    activePipelines: data.filter((p: any) => p?.isActive !== false).length,
+    activePipelines: data.filter((p: { isActive?: boolean } | null | undefined) => p?.isActive !== false).length,
     totalLeads: s.totalLeads ?? 0,
     totalEnrollments: s.totalEnrollments ?? 0,
     totalRevenue: s.totalRevenue ?? 0,

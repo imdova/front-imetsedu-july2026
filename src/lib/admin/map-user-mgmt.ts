@@ -6,17 +6,63 @@ import type { StaffRole } from "@integration/services/roles";
 
 const initials = (n: string) => n.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("");
 
-function status(raw: any): UmUserStatus {
+/** Raw staff doc (`/user-management/staff`) — only the fields the mapper reads. */
+export interface RawStaff {
+  _id?: string;
+  id?: string;
+  name?: string;
+  email?: string;
+  staffRole?: { title?: string };
+  professionalTitle?: string;
+  role?: string;
+  department?: { name?: string };
+  isActive?: boolean;
+  invitationId?: string;
+  invitationAccepted?: boolean;
+  invitation?: { expiresAt?: unknown; _id?: string; id?: string };
+  createdAt?: string;
+  phone?: string;
+}
+
+/** A populated reference that may also arrive as a bare string. */
+interface RawNamedRef { title?: string; name?: string }
+
+/** Raw invitation doc (`/user-management/invitations`, populated role/department/invitedBy). */
+export interface RawInvitation {
+  _id?: string;
+  id?: string;
+  fullName?: string;
+  name?: string;
+  email?: string;
+  role?: string | RawNamedRef;
+  department?: string | RawNamedRef;
+  status?: unknown;
+  expiresAt?: unknown;
+  invitedBy?: { name?: string; email?: string };
+  createdAt?: string;
+}
+
+/** Raw department doc (`/user-management/departments`). */
+export interface RawDepartment {
+  _id?: string;
+  id?: string;
+  name?: string;
+  staffCount?: number;
+  rolesCount?: number;
+  createdAt?: string;
+}
+
+function status(raw: RawStaff): UmUserStatus {
   if (raw?.isActive === false) return "suspended";
   // A staff record tied to an unaccepted invitation is still pending.
   if (raw?.invitationId && raw?.invitationAccepted === false) return "pending";
   return "active";
 }
 
-export function mapStaff(raw: any): UmUser {
+export function mapStaff(raw: RawStaff): UmUser {
   const name = raw?.name ?? "—";
   return {
-    id: raw?._id ?? raw?.id,
+    id: raw?._id ?? raw?.id as string,
     name,
     email: raw?.email ?? "",
     title: raw?.staffRole?.title ?? raw?.professionalTitle ?? raw?.role ?? "—",
@@ -77,14 +123,14 @@ const INVITE_STATUS: Record<string, UmInvitationStatus> = {
 };
 
 /** Map a backend invitation doc (populated role/department/invitedBy) to UI. */
-export function mapInvitation(raw: any): UmInvitation {
+export function mapInvitation(raw: RawInvitation): UmInvitation {
   const name = raw?.fullName ?? raw?.name ?? "—";
   return {
     id: raw?._id ?? raw?.id ?? "",
     name,
     email: raw?.email ?? "",
-    role: raw?.role?.title ?? raw?.role?.name ?? (typeof raw?.role === "string" ? raw.role : "—"),
-    department: raw?.department?.name ?? (typeof raw?.department === "string" ? raw.department : "—"),
+    role: (raw?.role as RawNamedRef)?.title ?? (raw?.role as RawNamedRef)?.name ?? (typeof raw?.role === "string" ? raw.role : "—"),
+    department: (raw?.department as RawNamedRef)?.name ?? (typeof raw?.department === "string" ? raw.department : "—"),
     status: INVITE_STATUS[String(raw?.status ?? "").toLowerCase()] ?? "pending",
     expiresAt: raw?.expiresAt ? String(raw.expiresAt).slice(0, 10) : null,
     invitedBy: raw?.invitedBy?.name ?? raw?.invitedBy?.email ?? "—",
@@ -93,9 +139,9 @@ export function mapInvitation(raw: any): UmInvitation {
   };
 }
 
-export function mapDepartment(raw: any): UmDepartment {
+export function mapDepartment(raw: RawDepartment): UmDepartment {
   return {
-    id: raw?._id ?? raw?.id,
+    id: raw?._id ?? raw?.id as string,
     name: raw?.name ?? "—",
     staff: raw?.staffCount ?? 0,
     roles: raw?.rolesCount ?? 0,

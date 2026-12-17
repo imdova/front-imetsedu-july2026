@@ -7,8 +7,8 @@ import * as coursesSvc from "@integration/services/courses";
 import * as certificatesSvc from "@integration/services/certificates";
 import * as studentsSvc from "@integration/services/students";
 import * as db from "@/lib/db/admin";
-import { mapRegistration } from "@/lib/courses/map-registration";
-import { mapInstructor, mapAdminCertificate } from "@/lib/admin/map-misc";
+import { mapRegistration, type RawRegistration } from "@/lib/courses/map-registration";
+import { mapInstructor, mapAdminCertificate, type RawInstructor, type RawCertificate } from "@/lib/admin/map-misc";
 
 const toArr = <T>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : ((x as { data?: T[] })?.data ?? []));
 
@@ -25,7 +25,7 @@ export const fetchInstructors = async (): Promise<Result<db.Instructor[]>> => {
   const res = await api.get<unknown>("/instructors", { params: { limit: 200 }, requireAuth: false });
   if (!res.ok) return res;
   try {
-    return ok(toArr<any>(res.data).map(mapInstructor));
+    return ok(toArr<RawInstructor>(res.data).map(mapInstructor));
   } catch (err) {
     return fail(toMessage(err, "Failed to load instructors"));
   }
@@ -39,7 +39,7 @@ export const fetchRegistrations = async (): Promise<Result<db.Registration[]>> =
   const res = await coursesSvc.listCourseRegistrations({ limit: 200 });
   if (!res.ok) return res;
   try {
-    const rows: unknown[] = (res.data as { data?: unknown[] })?.data ?? [];
+    const rows: RawRegistration[] = (res.data as { data?: RawRegistration[] })?.data ?? [];
     return ok(rows.map(mapRegistration));
   } catch (err) {
     return fail(toMessage(err, "Failed to load registrations"));
@@ -50,7 +50,7 @@ export const fetchCertificates = async (): Promise<Result<db.AdminCertificate[]>
   const res = await certificatesSvc.listCertificates({ limit: 200 });
   if (!res.ok) return res;
   try {
-    return ok(toArr<any>(res.data).map(mapAdminCertificate));
+    return ok(toArr<RawCertificate>(res.data).map(mapAdminCertificate));
   } catch (err) {
     return fail(toMessage(err, "Failed to load certificates"));
   }
@@ -65,7 +65,23 @@ export const fetchAssignment = (id: string) => wrap(() => db.getAssignmentById(i
 export const fetchGroup = (id: string) => wrap(() => db.getGroupById(id), "Failed to load group");
 export const fetchQuiz = (id: string) => wrap(() => db.getQuizById(id), "Failed to load quiz");
 /** LIVE: students directory from GET /students, mapped to the admin UI shape. */
-const mapStudent = (raw: any): db.AdminStudent => ({
+interface RawAdminStudent {
+  _id?: string;
+  id?: string;
+  name?: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  phone?: string;
+  number?: string;
+  groups?: unknown[];
+  enrolledCount?: number;
+  coursesCount?: number;
+  isActive?: boolean;
+  createdAt?: string;
+  totalSpent?: number;
+}
+const mapStudent = (raw: RawAdminStudent): db.AdminStudent => ({
   id: raw?._id ?? raw?.id ?? "",
   name: raw?.name ?? (`${raw?.firstName ?? ""} ${raw?.lastName ?? ""}`.trim() || "—"),
   email: raw?.email ?? "",
@@ -79,7 +95,7 @@ export const fetchStudents = async (): Promise<Result<db.AdminStudent[]>> => {
   const res = await studentsSvc.getStudents();
   if (!res.ok) return res;
   try {
-    return ok(toArr<any>(res.data).map(mapStudent));
+    return ok(toArr<RawAdminStudent>(res.data).map(mapStudent));
   } catch (err) {
     return fail(toMessage(err, "Failed to load students"));
   }

@@ -9,7 +9,17 @@ import type { Kpi } from "@/lib/db/platform";
 const num = (n: unknown) => Number(n ?? 0).toLocaleString();
 const money = (n: unknown) => `$${Number(n ?? 0).toLocaleString()}`;
 
-export function mapKpis(stats: any): Kpi[] {
+/** Raw `GET /dashboard/stats` payload — only the fields the dashboard code reads. */
+export interface RawDashboardStats {
+  revenue?: { value?: unknown; changePercent?: unknown; label?: string };
+  students?: { total?: unknown; active?: unknown; inactive?: unknown };
+  newLeads?: { period?: unknown; allTime?: unknown };
+  lmsCourses?: { total?: unknown; draft?: unknown; enrolled?: unknown };
+  conversion?: { rate?: unknown; enrolled?: unknown; totalLeads?: unknown };
+  pendingPayments?: { value?: unknown; count?: unknown; successRate?: unknown };
+}
+
+export function mapKpis(stats: RawDashboardStats): Kpi[] {
   return [
     { key: "enrollments", labelKey: "kpiEnrollments", value: num(stats?.students?.total), icon: "CircleCheckBig", tone: "primary", subKey: "kpiNorthStar" },
     { key: "activeCourses", labelKey: "kpiActiveCourses", value: num(stats?.lmsCourses?.total), icon: "Briefcase", tone: "success" },

@@ -8,6 +8,7 @@ import * as assignmentsSvc from "@integration/services/assignments";
 import {
   mapLmsCourse, computeLmsStats, mapLmsCourseDetail, mapLmsCategory, mapLmsSubcategory,
   mapLmsAssignment, mapAssignmentDetail, type LmsAssignmentRow, type AssignmentDetailVM,
+  type RawLmsCourse, type RawLmsCategory, type RawLmsAssignment,
 } from "@/lib/lms/map-lms";
 
 const arr = <T>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : ((x as { data?: T[] })?.data ?? []));
@@ -16,7 +17,7 @@ export const fetchLmsCourses = async (): Promise<Result<LmsCourse[]>> => {
   const res = await lmsCoursesSvc.listLmsCourses({ limit: 200 });
   if (!res.ok) return res;
   try {
-    return ok(arr<any>(res.data).map(mapLmsCourse));
+    return ok(arr<RawLmsCourse>(res.data).map(mapLmsCourse));
   } catch (err) {
     return fail(toMessage(err, "Failed to load LMS courses"));
   }
@@ -26,7 +27,7 @@ export const fetchLmsStats = async (): Promise<Result<LmsStats>> => {
   const res = await lmsCoursesSvc.listLmsCourses({ limit: 200 });
   if (!res.ok) return res;
   try {
-    return ok(computeLmsStats(arr<any>(res.data)));
+    return ok(computeLmsStats(arr<RawLmsCourse>(res.data)));
   } catch (err) {
     return fail(toMessage(err, "Failed to load LMS stats"));
   }
@@ -46,7 +47,7 @@ export const fetchLmsCategories = async (): Promise<Result<LmsCategory[]>> => {
   const res = await lmsCategoriesSvc.listLMSCategories();
   if (!res.ok) return res;
   try {
-    return ok(arr<any>(res.data).map(mapLmsCategory));
+    return ok(arr<RawLmsCategory>(res.data).map(mapLmsCategory));
   } catch (err) {
     return fail(toMessage(err, "Failed to load LMS categories"));
   }
@@ -56,7 +57,7 @@ export const fetchLmsSubcategories = async (): Promise<Result<LmsSubcategory[]>>
   const res = await lmsSubCategoriesSvc.listLMSSubCategories();
   if (!res.ok) return res;
   try {
-    return ok(arr<any>(res.data).map(mapLmsSubcategory));
+    return ok(arr<RawLmsCategory>(res.data).map(mapLmsSubcategory));
   } catch (err) {
     return fail(toMessage(err, "Failed to load LMS sub-categories"));
   }
@@ -70,7 +71,7 @@ export const fetchAssignments = async (scope: { lmsId?: string; group?: string }
   const res = await assignmentsSvc.listAssignments({ ...scope, limit: 200 });
   if (!res.ok) return res;
   try {
-    return ok(arr<any>(res.data).map(mapLmsAssignment));
+    return ok(arr<RawLmsAssignment>(res.data).map(mapLmsAssignment));
   } catch (err) {
     return fail(toMessage(err, "Failed to load assignments"));
   }
@@ -119,7 +120,7 @@ const mappedCourse = async (
   const res = await call;
   if (!res.ok) return res as Result<LmsCourse>;
   try {
-    return ok(mapLmsCourse(res.data));
+    return ok(mapLmsCourse(res.data as RawLmsCourse));
   } catch (err) {
     return fail(toMessage(err, msg));
   }

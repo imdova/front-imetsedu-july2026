@@ -12,6 +12,56 @@ import type { CategoryLookup, InstructorLookup, LookupItem } from "@/types";
 
 const arr = <T>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : ((x as { data?: T[] })?.data ?? []));
 
+/** Backend category document (only the fields read here). */
+interface RawCategory {
+  _id: string;
+  nameEn?: string;
+  nameAr?: string;
+  slug?: string;
+}
+
+/** Backend sub-category document (only the fields read here). */
+interface RawSubCategory {
+  _id: string;
+  nameEn?: string;
+  nameAr?: string;
+  parentCategory?: string | { _id?: string } | null;
+  parentCategoryId?: string;
+}
+
+/** Backend instructor document (only the fields read here). */
+interface RawInstructor {
+  _id?: string;
+  id?: string;
+  name?: string;
+  firstName?: string;
+  lastName?: string;
+  slug?: string;
+  avatar?: string;
+  image?: string;
+  avatarUrl?: string;
+  profileImage?: string;
+  title?: string;
+  jobTitle?: string;
+  professionalTitle?: string;
+  specialty?: string;
+  headline?: string;
+  bio?: string;
+  yearsOfExperience?: unknown;
+  certificates?: unknown;
+  country?: string;
+  website?: string;
+  socialLinks?: unknown;
+}
+
+/** Backend tag document (only the fields read here). */
+interface RawTag {
+  _id: string;
+  nameEn?: string;
+  nameAr?: string;
+  name?: string;
+}
+
 /** LIVE: categories from GET /categories, with their /sub-categories grouped in. */
 export async function fetchCategories(): Promise<Result<CategoryLookup[]>> {
   const [catsRes, subsRes] = await Promise.all([
@@ -20,11 +70,11 @@ export async function fetchCategories(): Promise<Result<CategoryLookup[]>> {
   ]);
   if (!catsRes.ok) return catsRes;
   try {
-    const cats = arr<any>(catsRes.data);
-    const subs = subsRes.ok ? arr<any>(subsRes.data) : [];
+    const cats = arr<RawCategory>(catsRes.data);
+    const subs = subsRes.ok ? arr<RawSubCategory>(subsRes.data) : [];
     const byParent = new Map<string, LookupItem[]>();
     for (const s of subs) {
-      const pid = s?.parentCategory?._id ?? s?.parentCategory ?? s?.parentCategoryId;
+      const pid = (s?.parentCategory as { _id?: string } | undefined)?._id ?? s?.parentCategory as string | undefined ?? s?.parentCategoryId;
       if (!pid) continue;
       const item: LookupItem = { id: s._id, label: s.nameEn ?? s.nameAr ?? "—", labelAr: s.nameAr };
       const list = byParent.get(pid) ?? [];
@@ -56,7 +106,7 @@ export async function fetchInstructors(): Promise<Result<InstructorLookup[]>> {
   if (!res.ok) return res;
   try {
     return ok(
-      arr<any>(res.data)
+      arr<RawInstructor>(res.data)
         .map((r): InstructorLookup => ({
           id: r._id ?? r.id ?? "",
           label: r.name ?? ([r.firstName, r.lastName].filter(Boolean).join(" ").trim() || "Instructor"),
@@ -93,7 +143,7 @@ export async function fetchTags(): Promise<Result<LookupItem[]>> {
   const res = await tagsSvc.listTags();
   if (!res.ok) return res;
   try {
-    const tags = arr<any>(res.data);
+    const tags = arr<RawTag>(res.data);
     return ok(tags.map((tg) => ({ id: tg._id, label: tg.nameEn ?? tg.nameAr ?? tg.name ?? "—", labelAr: tg.nameAr })));
   } catch (err) {
     return fail(toMessage(err, "Failed to load tags"));

@@ -1,6 +1,21 @@
 /** Maps backend notifications (`GET /notifications`) to the UI `AdminNotif`. */
 import type { AdminNotif, NotifCategory, NotifStats } from "@/lib/db/notifications-admin";
 
+/** Raw backend notification doc (`GET /notifications`). */
+export interface RawNotification {
+  _id?: string;
+  id?: string;
+  entityType?: string;
+  entityId?: string;
+  type?: string;
+  title?: string;
+  message?: string;
+  isRead?: unknown;
+  isArchived?: unknown;
+  metadata?: { urgent?: unknown };
+  createdAt?: string;
+}
+
 function categoryOf(entityType?: string, type?: string): NotifCategory {
   const e = String(entityType ?? "").toLowerCase();
   const t = String(type ?? "").toLowerCase();
@@ -20,7 +35,7 @@ function fmtAt(iso?: string): string {
   return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-export function mapNotification(raw: any): AdminNotif {
+export function mapNotification(raw: RawNotification): AdminNotif {
   const entityType = raw?.entityType ?? "";
   const category = categoryOf(entityType, raw?.type);
   const e = String(entityType).toLowerCase();
@@ -37,7 +52,7 @@ export function mapNotification(raw: any): AdminNotif {
   else if (e === "instructorapplication") { actionLabel = "View application"; actionHref = "/admin/instructor-applications"; }
 
   return {
-    id: raw?._id ?? raw?.id,
+    id: raw?._id ?? raw?.id as string,
     title: raw?.title ?? "—",
     body: raw?.message ?? "",
     category,

@@ -7,8 +7,8 @@ import * as invoicesSvc from "@integration/services/invoices";
 import * as paymentsSvc from "@integration/services/payments";
 import * as refundsSvc from "@integration/services/refunds";
 import * as db from "@/lib/db/finance";
-import { mapInvoice, mapFinanceStats, mapPayments } from "@/lib/finance/map-finance";
-import { mapRefund } from "@/lib/admin/map-misc";
+import { mapInvoice, mapFinanceStats, mapPayments, type RawFinanceStats, type RawLead } from "@/lib/finance/map-finance";
+import { mapRefund, type RawRefund } from "@/lib/admin/map-misc";
 
 async function wrap<T>(fn: () => Promise<T>, msg: string): Promise<Result<T>> {
   try {
@@ -23,7 +23,7 @@ export const fetchFinanceStats = async (): Promise<Result<db.FinanceStats>> => {
   const res = await invoicesSvc.getInvoices({ limit: 1 } as never);
   if (!res.ok) return res;
   try {
-    return ok(mapFinanceStats((res.data as { stats?: unknown })?.stats));
+    return ok(mapFinanceStats((res.data as { stats?: RawFinanceStats })?.stats));
   } catch (err) {
     return fail(toMessage(err, "Failed to map finance stats"));
   }
@@ -36,7 +36,7 @@ export const fetchInvoices = async (): Promise<Result<db.Invoice[]>> => {
   const res = await invoicesSvc.getInvoices({ limit: 200 });
   if (!res.ok) return res;
   try {
-    const rows: any[] = res.data?.data ?? [];
+    const rows = res.data?.data ?? [];
     return ok(rows.map(mapInvoice));
   } catch (err) {
     return fail(toMessage(err, "Failed to map invoices"));
@@ -57,8 +57,8 @@ export const fetchPayments = async (): Promise<Result<db.Payment[]>> => {
   const res = await paymentsSvc.getPayments({ limit: 200 } as never);
   if (!res.ok) return res;
   try {
-    const rows: unknown[] = (res.data as { leadPayments?: { data?: unknown[] } })?.leadPayments?.data ?? [];
-    return ok(mapPayments(rows as any[]));
+    const rows: RawLead[] = (res.data as { leadPayments?: { data?: RawLead[] } })?.leadPayments?.data ?? [];
+    return ok(mapPayments(rows));
   } catch (err) {
     return fail(toMessage(err, "Failed to map payments"));
   }
@@ -68,7 +68,7 @@ export const fetchRefunds = async (): Promise<Result<db.Refund[]>> => {
   const res = await refundsSvc.getRefunds({ limit: 200 } as never);
   if (!res.ok) return res;
   try {
-    const rows: unknown[] = Array.isArray(res.data) ? res.data : ((res.data as { data?: unknown[] })?.data ?? []);
+    const rows: RawRefund[] = Array.isArray(res.data) ? res.data : ((res.data as { data?: RawRefund[] })?.data ?? []);
     return ok(rows.map(mapRefund));
   } catch (err) {
     return fail(toMessage(err, "Failed to load refunds"));

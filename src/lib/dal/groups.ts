@@ -5,7 +5,7 @@ import * as groupCatsSvc from "@integration/services/group-categories";
 import * as groupSubCatsSvc from "@integration/services/group-sub-categories";
 import type { GroupRow, GroupStats, GroupDetail } from "@/lib/db/groups";
 import type { CreateGroupInput, UpdateGroupInput } from "@integration/services/groups";
-import { mapGroupRow, mapGroupDetail, computeGroupStats } from "@/lib/groups/map-group";
+import { mapGroupRow, mapGroupDetail, computeGroupStats, type RawGroup } from "@/lib/groups/map-group";
 
 const arr = <T>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : ((x as { data?: T[] })?.data ?? []));
 
@@ -70,13 +70,23 @@ export interface GroupSubcategoryRow extends GroupCategoryRow {
   parentName: string;
 }
 
-const toCatRow = (c: any): GroupCategoryRow => ({
+/** Raw backend category / sub-category document (only the fields read below). */
+interface RawGroupCategory {
+  _id?: string;
+  id?: string;
+  name?: string;
+  groupsCount?: number;
+  createdAt?: string;
+  parentCategory?: string | { _id?: string; name?: string } | null;
+}
+
+const toCatRow = (c: RawGroupCategory): GroupCategoryRow => ({
   id: c._id ?? c.id ?? "",
   name: c.name ?? "—",
   groups: c.groupsCount ?? 0,
   createdAt: fmtDate(c.createdAt),
 });
-const toSubRow = (c: any): GroupSubcategoryRow => {
+const toSubRow = (c: RawGroupCategory): GroupSubcategoryRow => {
   const parent = c.parentCategory;
   return {
     ...toCatRow(c),
@@ -89,7 +99,7 @@ export const fetchGroupCategories = async (): Promise<Result<GroupCategoryRow[]>
   const res = await groupCatsSvc.listGroupCategories();
   if (!res.ok) return res;
   try {
-    return ok(arr<any>(res.data).map(toCatRow));
+    return ok(arr<RawGroupCategory>(res.data).map(toCatRow));
   } catch (err) {
     return fail(toMessage(err, "Failed to load group categories"));
   }
@@ -99,7 +109,7 @@ export const fetchGroupSubcategories = async (): Promise<Result<GroupSubcategory
   const res = await groupSubCatsSvc.listGroupSubCategories();
   if (!res.ok) return res;
   try {
-    return ok(arr<any>(res.data).map(toSubRow));
+    return ok(arr<RawGroupCategory>(res.data).map(toSubRow));
   } catch (err) {
     return fail(toMessage(err, "Failed to load group sub-categories"));
   }
@@ -160,7 +170,7 @@ export const fetchGroups = async (): Promise<Result<GroupRow[]>> => {
   const res = await groupsSvc.listGroups({ limit: 200 } as never);
   if (!res.ok) return res;
   try {
-    return ok(arr<any>(res.data).map(mapGroupRow));
+    return ok(arr<RawGroup>(res.data).map(mapGroupRow));
   } catch (err) {
     return fail(toMessage(err, "Failed to load groups"));
   }
@@ -170,7 +180,7 @@ export const fetchGroupStats = async (): Promise<Result<GroupStats>> => {
   const res = await groupsSvc.listGroups({ limit: 200 } as never);
   if (!res.ok) return res;
   try {
-    return ok(computeGroupStats(arr<any>(res.data).map(mapGroupRow)));
+    return ok(computeGroupStats(arr<RawGroup>(res.data).map(mapGroupRow)));
   } catch (err) {
     return fail(toMessage(err, "Failed to load group stats"));
   }

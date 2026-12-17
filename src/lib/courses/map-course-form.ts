@@ -10,31 +10,208 @@
  */
 import type { CourseFormValues } from "@/validations/course-schema";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/** A raw id string or a populated document carrying one. */
+type RawIdLike = string | { _id?: unknown; id?: unknown } | null | undefined;
+
+interface RawPricing {
+  price?: unknown;
+  salePrice?: unknown;
+  discount?: unknown;
+}
+
+interface RawWhyChoose {
+  titleEn?: string;
+  titleAr?: string;
+  bodyEn?: string;
+  bodyAr?: string;
+}
+
+interface RawFaq {
+  questionEn?: string;
+  questionAr?: string;
+  answerEn?: string;
+  answerAr?: string;
+}
+
+interface RawCareerRole {
+  titleEn?: string;
+  titleAr?: string;
+  descriptionEn?: string;
+  descriptionAr?: string;
+}
+
+interface RawIntake {
+  startDate?: unknown;
+  endDate?: unknown;
+  dayOfWeek?: string;
+  sessionTime?: string;
+  timezone?: string;
+  weeklyHours?: unknown;
+  sessionDurationMinutes?: unknown;
+  seatsAvailable?: unknown;
+  status?: string;
+}
+
+interface RawTextReview {
+  reviewerName?: string;
+  title?: string;
+  reviewerImage?: string;
+  rating?: unknown;
+  comment?: string;
+  country?: string;
+  datePublished?: unknown;
+  consentToPublish?: unknown;
+  verified?: unknown;
+}
+
+interface RawMediaReview {
+  url?: string;
+}
+
+interface RawFormLesson {
+  _id?: unknown;
+  id?: unknown;
+  lesson_type?: string;
+  titleEn?: string;
+  titleAr?: string;
+  order?: unknown;
+  videoUrl?: string;
+  isFreePreview?: unknown;
+  duration?: string;
+}
+
+interface RawFormModule {
+  _id?: unknown;
+  id?: unknown;
+  titleEn?: string;
+  titleAr?: string;
+  order?: unknown;
+  lessons?: RawFormLesson[];
+}
+
+/** A backend course document (`GET /courses/:id`) — only the fields the mapper reads. */
+export interface RawCourseForm {
+  titleEn?: string;
+  titleAr?: string;
+  slug?: string;
+  category?: RawIdLike;
+  descriptionEn?: string;
+  descriptionAr?: string;
+  headlineEn?: string;
+  headlineAr?: string;
+  subHeadlineEn?: string;
+  subHeadlineAr?: string;
+  whoCanAttendEn?: string;
+  whoCanAttendAr?: string;
+  whyChoose?: RawWhyChoose[];
+  faqs?: RawFaq[];
+  careerRoles?: RawCareerRole[];
+  relatedCourseSlugs?: unknown[];
+  quote?: { textEn?: string; textAr?: string };
+  finalCta?: { headingEn?: string; headingAr?: string; bodyEn?: string; bodyAr?: string };
+  headings?: {
+    whyChooseEn?: string;
+    whyChooseAr?: string;
+    audienceEn?: string;
+    audienceAr?: string;
+    learnEn?: string;
+    learnAr?: string;
+    careersEn?: string;
+    careersAr?: string;
+    aboutEn?: string;
+    aboutAr?: string;
+    faqEn?: string;
+    faqAr?: string;
+  };
+  pricing?: { egp?: RawPricing; sar?: RawPricing; usd?: RawPricing };
+  image?: string;
+  gallery?: unknown;
+  students?: unknown;
+  lectures?: unknown;
+  duration?: string;
+  tags?: RawIdLike[];
+  instructorIds?: RawIdLike[];
+  previewVideoUrl?: string;
+  courseOverview?: string;
+  brochureUrl?: string;
+  status?: string;
+  isActive?: unknown;
+  isFeatured?: unknown;
+  isBestseller?: unknown;
+  isTopRated?: unknown;
+  seo?: {
+    metaTitleEn?: string;
+    metaTitleAr?: string;
+    metaDescriptionEn?: string;
+    metaDescriptionAr?: string;
+    metaKeywordsEn?: unknown;
+    metaKeywordsAr?: unknown;
+  };
+  courseCode?: string;
+  educationalLevel?: string;
+  credentialAwardedEn?: string;
+  credentialAwardedAr?: string;
+  prerequisitesEn?: string;
+  prerequisitesAr?: string;
+  teachesEn?: unknown;
+  teachesAr?: unknown;
+  canonicalOverride?: string;
+  robotsDirective?: string;
+  ogImage?: string;
+  ogImageAlt?: string;
+  imageAltEn?: string;
+  imageAltAr?: string;
+  suppressBrandSuffix?: unknown;
+  intakes?: RawIntake[];
+  proof?: {
+    passRate?: unknown;
+    passRateBasisEn?: string;
+    passRateBasisAr?: string;
+    passRateVerifiedAt?: unknown;
+  };
+  instructorProfile?: {
+    name?: string;
+    title?: string;
+    image?: string;
+    bio?: string;
+    yearsExperience?: unknown;
+    hospitals?: unknown[];
+    certifications?: unknown[];
+    linkedIn?: string;
+  };
+  textReviews?: RawTextReview[];
+  videosReviews?: RawMediaReview[];
+  imagesReviews?: RawMediaReview[];
+  whatYouWillLearnEn?: unknown;
+  whatYouWillLearnAr?: unknown;
+  modules?: RawFormModule[];
+  variables?: Map<string, unknown> | Record<string, unknown>;
+}
 
 /** Pull an id out of a value that may be a raw id string or a populated doc. */
-const idOf = (v: any): string =>
+const idOf = (v: RawIdLike): string =>
   !v ? "" : typeof v === "string" ? v : String(v._id ?? v.id ?? "");
 
-const strArr = (v: any): string[] =>
+const strArr = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.length > 0) : [];
 
 /** ISO date/datetime → the `yyyy-mm-dd` a native date input expects. */
-const dateInput = (v: any): string => {
+const dateInput = (v: unknown): string => {
   if (!v) return "";
-  const d = new Date(v);
+  const d = new Date(v as string);
   return isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
 };
 
-const pricingBlock = (p: any) => ({
+const pricingBlock = (p: RawPricing | undefined) => ({
   price: Number(p?.price) || 0,
   salePrice: Number(p?.salePrice) || 0,
   discount: Number(p?.discount) || 0,
 });
 
 const LESSON_TYPES = ["video", "quiz", "pdf", "text"] as const;
+type LessonType = (typeof LESSON_TYPES)[number];
 
-export function mapCourseToForm(raw: any): Partial<CourseFormValues> {
+export function mapCourseToForm(raw: RawCourseForm): Partial<CourseFormValues> {
   if (!raw || typeof raw !== "object") return {};
 
   // `variables` arrives as a Map (rare) or a plain object once serialized.
@@ -56,7 +233,7 @@ export function mapCourseToForm(raw: any): Partial<CourseFormValues> {
     whoCanAttendEn: raw.whoCanAttendEn ?? "",
     whoCanAttendAr: raw.whoCanAttendAr ?? "",
     whyChoose: Array.isArray(raw.whyChoose)
-      ? raw.whyChoose.map((r: any) => ({
+      ? raw.whyChoose.map((r: RawWhyChoose) => ({
           titleEn: r?.titleEn ?? "",
           titleAr: r?.titleAr ?? "",
           bodyEn: r?.bodyEn ?? "",
@@ -64,7 +241,7 @@ export function mapCourseToForm(raw: any): Partial<CourseFormValues> {
         }))
       : [],
     faqs: Array.isArray(raw.faqs)
-      ? raw.faqs.map((f: any) => ({
+      ? raw.faqs.map((f: RawFaq) => ({
           questionEn: f?.questionEn ?? "",
           questionAr: f?.questionAr ?? "",
           answerEn: f?.answerEn ?? "",
@@ -72,7 +249,7 @@ export function mapCourseToForm(raw: any): Partial<CourseFormValues> {
         }))
       : [],
     careerRoles: Array.isArray(raw.careerRoles)
-      ? raw.careerRoles.map((r: any) => ({
+      ? raw.careerRoles.map((r: RawCareerRole) => ({
           titleEn: r?.titleEn ?? "",
           titleAr: r?.titleAr ?? "",
           descriptionEn: r?.descriptionEn ?? "",
@@ -152,7 +329,7 @@ export function mapCourseToForm(raw: any): Partial<CourseFormValues> {
     imageAltAr: raw.imageAltAr ?? "",
     suppressBrandSuffix: Boolean(raw.suppressBrandSuffix),
     intakes: Array.isArray(raw.intakes)
-      ? raw.intakes.map((i: any) => ({
+      ? raw.intakes.map((i: RawIntake) => ({
           startDate: dateInput(i?.startDate),
           endDate: dateInput(i?.endDate),
           dayOfWeek: i?.dayOfWeek ?? "",
@@ -185,7 +362,7 @@ export function mapCourseToForm(raw: any): Partial<CourseFormValues> {
       linkedIn: raw.instructorProfile?.linkedIn ?? "",
     },
     textReviews: Array.isArray(raw.textReviews)
-      ? raw.textReviews.map((r: any) => ({
+      ? raw.textReviews.map((r: RawTextReview) => ({
           reviewerName: r?.reviewerName ?? "",
           title: r?.title ?? "",
           reviewerImage: r?.reviewerImage ?? "",
@@ -198,10 +375,10 @@ export function mapCourseToForm(raw: any): Partial<CourseFormValues> {
         }))
       : [],
     videosReviews: Array.isArray(raw.videosReviews)
-      ? raw.videosReviews.map((r: any) => ({ url: r?.url ?? "" }))
+      ? raw.videosReviews.map((r: RawMediaReview) => ({ url: r?.url ?? "" }))
       : [],
     imagesReviews: Array.isArray(raw.imagesReviews)
-      ? raw.imagesReviews.map((r: any) => ({ url: r?.url ?? "" }))
+      ? raw.imagesReviews.map((r: RawMediaReview) => ({ url: r?.url ?? "" }))
       : [],
   };
 
@@ -213,15 +390,15 @@ export function mapCourseToForm(raw: any): Partial<CourseFormValues> {
 
   // Curriculum — keep the sample module default when the course has none.
   if (Array.isArray(raw.modules) && raw.modules.length) {
-    out.modules = raw.modules.map((m: any, mi: number) => ({
+    out.modules = raw.modules.map((m: RawFormModule, mi: number) => ({
       id: idOf(m) || `mod-${mi}`,
       titleEn: m?.titleEn ?? "",
       titleAr: m?.titleAr ?? "",
       order: typeof m?.order === "number" ? m.order : mi,
       lessons: Array.isArray(m?.lessons)
-        ? m.lessons.map((l: any, li: number) => ({
+        ? m.lessons.map((l: RawFormLesson, li: number) => ({
             id: idOf(l) || `les-${mi}-${li}`,
-            lesson_type: LESSON_TYPES.includes(l?.lesson_type) ? l.lesson_type : "video",
+            lesson_type: LESSON_TYPES.includes(l?.lesson_type as LessonType) ? l.lesson_type as LessonType : "video",
             titleEn: l?.titleEn ?? "",
             titleAr: l?.titleAr ?? "",
             order: typeof l?.order === "number" ? l.order : li,

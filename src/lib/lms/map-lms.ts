@@ -7,6 +7,137 @@ import type {
   CurriculumModule, CurriculumItem, LmsMaterial, VideoSource,
 } from "@/lib/db/lms";
 
+/* ── Raw backend document shapes (only the fields the mappers read) ── */
+interface RawNamed {
+  _id?: string;
+  id?: string;
+  name?: string;
+  nameEn?: string;
+}
+type RawRef = RawNamed | string;
+type RawObj = RawNamed | undefined;
+interface RawRatings {
+  avg?: number;
+  count?: number;
+}
+
+export interface RawLmsItem {
+  _id?: string;
+  id?: string;
+  type?: string;
+  contentType?: string;
+  videoSource?: VideoSource;
+  title?: string;
+  titleEn?: string;
+  contentUrl?: string;
+  videoUrl?: string;
+  quiz?: CurriculumItem["quiz"];
+}
+
+export interface RawLmsModule {
+  _id?: string;
+  id?: string;
+  title?: string;
+  titleEn?: string;
+  items?: RawLmsItem[];
+  lessons?: RawLmsItem[];
+}
+
+export interface RawLmsMaterial {
+  _id?: string;
+  id?: string;
+  title?: string;
+  name?: string;
+  document?: string;
+  url?: string;
+  size?: string;
+  createdAt?: string;
+  targetGroup?: string;
+}
+
+export interface RawLmsCourse {
+  _id?: string;
+  id?: string;
+  title?: string;
+  name?: string;
+  thumbnail?: string | string[];
+  category?: RawRef | null;
+  subcategory?: RawRef | null;
+  createdAt?: string;
+  numberOfGroups?: number;
+  assignedGroups?: RawRef[];
+  enrollment?: number;
+  students?: RawRef[];
+  revenue?: number;
+  isActive?: boolean;
+  modules?: RawLmsModule[];
+  overallProgress?: number;
+  materials?: RawLmsMaterial[];
+  ratings?: RawRatings | unknown[];
+  rating?: number;
+  quizPassRate?: number;
+}
+
+export interface RawLmsCategory {
+  _id?: string;
+  id?: string;
+  name?: string;
+  nameEn?: string;
+  createdAt?: string;
+  coursesCount?: number;
+  courseCount?: number;
+  parentCategory?: RawRef | null;
+  parentCategoryId?: string;
+}
+
+export interface RawLmsAssignment {
+  _id?: string;
+  id?: string;
+  priority?: string;
+  title?: string;
+  titleEn?: string;
+  files?: string[];
+  dueDate?: string;
+  createdAt?: string;
+}
+
+interface RawTitled {
+  _id?: string;
+  title?: string;
+}
+
+interface RawAssignmentStudent {
+  student?: { _id?: string; name?: string; email?: string };
+  submission?: null | {
+    _id?: string;
+    status?: string;
+    submissionDate?: string;
+    score?: number | null;
+    plagiarismScore?: number | null;
+    assignmentFileUrl?: string | null;
+    notes?: string;
+  };
+}
+
+export interface RawAssignmentDetail {
+  _id?: string;
+  id?: string;
+  title?: string;
+  lmsId?: RawTitled | string;
+  group?: RawTitled | string;
+  dueDate?: string;
+  students?: RawAssignmentStudent[];
+  kpis?: {
+    totalSubmissions?: number;
+    totalStudents?: number;
+    avgGrade?: number | null;
+    avgTurnaroundHours?: number | null;
+    avgPlagiarismScore?: number | null;
+  };
+  files?: string[];
+  priority?: string;
+}
+
 function fmtDate(iso?: string): string {
   if (!iso) return "—";
   const d = new Date(iso);
@@ -23,19 +154,19 @@ function initialsOf(name: string): string {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("") || "ST";
 }
 
-function lessonsOf(modules?: any[]): number {
+function lessonsOf(modules?: RawLmsModule[]): number {
   return (modules ?? []).reduce((n, m) => n + (m?.items?.length ?? m?.lessons?.length ?? 0), 0);
 }
 
-export function mapLmsCourse(raw: any): LmsCourse {
+export function mapLmsCourse(raw: RawLmsCourse | null | undefined): LmsCourse {
   return {
-    id: raw?._id ?? raw?.id,
+    id: raw?._id ?? raw?.id as string,
     name: raw?.title ?? raw?.name ?? "—",
     image: Array.isArray(raw?.thumbnail) ? (raw.thumbnail[0] ?? "") : (raw?.thumbnail ?? ""),
-    category: raw?.category?.name ?? raw?.category?.nameEn ?? "—",
-    categoryId: raw?.category?._id ?? (typeof raw?.category === "string" ? raw.category : ""),
-    subcategory: raw?.subcategory?.name ?? raw?.subcategory?.nameEn ?? "—",
-    subcategoryId: raw?.subcategory?._id ?? (typeof raw?.subcategory === "string" ? raw.subcategory : ""),
+    category: (raw?.category as RawObj)?.name ?? (raw?.category as RawObj)?.nameEn ?? "—",
+    categoryId: (raw?.category as RawObj)?._id ?? (typeof raw?.category === "string" ? raw.category : ""),
+    subcategory: (raw?.subcategory as RawObj)?.name ?? (raw?.subcategory as RawObj)?.nameEn ?? "—",
+    subcategoryId: (raw?.subcategory as RawObj)?._id ?? (typeof raw?.subcategory === "string" ? raw.subcategory : ""),
     createdAt: fmtDate(raw?.createdAt),
     groups: raw?.numberOfGroups ?? raw?.assignedGroups?.length ?? 0,
     enrollment: raw?.enrollment ?? raw?.students?.length ?? 0,
@@ -45,7 +176,7 @@ export function mapLmsCourse(raw: any): LmsCourse {
   };
 }
 
-export function computeLmsStats(rawList: any[]): LmsStats {
+export function computeLmsStats(rawList: RawLmsCourse[] | null | undefined): LmsStats {
   const list = rawList ?? [];
   return {
     activeCourses: list.filter((c) => c?.isActive).length,
@@ -54,9 +185,9 @@ export function computeLmsStats(rawList: any[]): LmsStats {
   };
 }
 
-export function mapLmsCategory(raw: any): LmsCategory {
+export function mapLmsCategory(raw: RawLmsCategory | null | undefined): LmsCategory {
   return {
-    id: raw?._id ?? raw?.id,
+    id: raw?._id ?? raw?.id as string,
     name: raw?.name ?? raw?.nameEn ?? "—",
     createdAt: fmtDate(raw?.createdAt),
     courses: raw?.coursesCount ?? raw?.courseCount ?? 0,
@@ -72,7 +203,7 @@ export interface LmsAssignmentRow {
   attachments: number;
   files: string[];
 }
-export function mapLmsAssignment(raw: any): LmsAssignmentRow {
+export function mapLmsAssignment(raw: RawLmsAssignment | null | undefined): LmsAssignmentRow {
   const p = String(raw?.priority ?? "regular");
   const files = Array.isArray(raw?.files) ? raw.files : [];
   return {
@@ -86,19 +217,19 @@ export function mapLmsAssignment(raw: any): LmsAssignmentRow {
   };
 }
 
-export function mapLmsSubcategory(raw: any): LmsSubcategory {
+export function mapLmsSubcategory(raw: RawLmsCategory | null | undefined): LmsSubcategory {
   return {
     ...mapLmsCategory(raw),
-    parentId: raw?.parentCategory?._id ?? raw?.parentCategory ?? raw?.parentCategoryId ?? "",
-    parentName: raw?.parentCategory?.name ?? raw?.parentCategory?.nameEn ?? "—",
+    parentId: (raw?.parentCategory as RawObj)?._id ?? raw?.parentCategory as string ?? raw?.parentCategoryId ?? "",
+    parentName: (raw?.parentCategory as RawObj)?.name ?? (raw?.parentCategory as RawObj)?.nameEn ?? "—",
   };
 }
 
-function mapModule(m: any): CurriculumModule {
+function mapModule(m: RawLmsModule | null | undefined): CurriculumModule {
   return {
-    id: m?._id ?? m?.id,
+    id: m?._id ?? m?.id as string,
     title: m?.title ?? m?.titleEn ?? "—",
-    items: (m?.items ?? m?.lessons ?? []).map((it: any): CurriculumItem => {
+    items: (m?.items ?? m?.lessons ?? []).map((it: RawLmsItem): CurriculumItem => {
       const type = (it?.type === "quiz" ? "quiz" : "lesson") as CurriculumItem["type"];
       let videoSource: VideoSource | undefined = undefined;
       if (it?.contentType === "youtube_url") videoSource = "youtube";
@@ -106,7 +237,7 @@ function mapModule(m: any): CurriculumModule {
       if (!videoSource && it?.videoSource) videoSource = it.videoSource;
 
       return {
-        id: it?._id ?? it?.id,
+        id: it?._id ?? it?.id as string,
         type,
         title: it?.title ?? it?.titleEn ?? "—",
         videoSource,
@@ -117,7 +248,7 @@ function mapModule(m: any): CurriculumModule {
   };
 }
 
-function mapMaterial(m: any): LmsMaterial {
+function mapMaterial(m: RawLmsMaterial | null | undefined): LmsMaterial {
   const doc = m?.document ?? m?.url ?? "";
   return {
     id: m?._id ?? m?.id ?? "",
@@ -129,17 +260,17 @@ function mapMaterial(m: any): LmsMaterial {
   };
 }
 
-export function mapLmsCourseDetail(raw: any): LmsCourseDetail {
+export function mapLmsCourseDetail(raw: RawLmsCourse | null | undefined): LmsCourseDetail {
   return {
     ...mapLmsCourse(raw),
     totalEnrolled: raw?.enrollment ?? raw?.students?.length ?? 0,
     modules: (raw?.modules ?? []).map(mapModule),
     assignedGroups: [],
-    assignedGroupIds: (raw?.assignedGroups ?? []).map((g: any) => (typeof g === "string" ? g : g?._id ?? g?.id)).filter(Boolean),
-    studentIds: (raw?.students ?? []).map((s: any) => (typeof s === "string" ? s : s?._id ?? s?.id)).filter(Boolean),
+    assignedGroupIds: (raw?.assignedGroups ?? []).map((g: RawRef) => (typeof g === "string" ? g : g?._id ?? g?.id)).filter(Boolean) as string[],
+    studentIds: (raw?.students ?? []).map((s: RawRef) => (typeof s === "string" ? s : s?._id ?? s?.id)).filter(Boolean) as string[],
     materials: (raw?.materials ?? []).map(mapMaterial),
-    rating: raw?.ratings?.avg ?? raw?.rating ?? 0,
-    ratingCount: raw?.ratings?.count ?? 0,
+    rating: (raw?.ratings as RawRatings | undefined)?.avg ?? raw?.rating ?? 0,
+    ratingCount: (raw?.ratings as RawRatings | undefined)?.count ?? 0,
     avgProgress: raw?.overallProgress ?? 0,
     quizPassRate: raw?.quizPassRate ?? 0,
   };
@@ -188,13 +319,13 @@ export interface AssignmentDetailVM {
   submissions: AssignmentSubmissionRow[];
 }
 
-export function mapAssignmentDetail(raw: any): AssignmentDetailVM {
-  const courseName = raw?.lmsId?.title ?? raw?.group?.title ?? "—";
+export function mapAssignmentDetail(raw: RawAssignmentDetail | null | undefined): AssignmentDetailVM {
+  const courseName = (raw?.lmsId as RawTitled | undefined)?.title ?? (raw?.group as RawTitled | undefined)?.title ?? "—";
   const dueDate: string | undefined = raw?.dueDate;
-  const students: any[] = Array.isArray(raw?.students) ? raw.students : [];
+  const students: RawAssignmentStudent[] = Array.isArray(raw?.students) ? raw.students : [];
 
   const submissions: AssignmentSubmissionRow[] = students.map((item, i) => {
-    const stud = item?.student ?? {};
+    const stud: NonNullable<RawAssignmentStudent["student"]> = item?.student ?? {};
     const sub = item?.submission;
     const name = stud?.name ?? "Unknown student";
 
@@ -226,13 +357,13 @@ export function mapAssignmentDetail(raw: any): AssignmentDetailVM {
     };
   });
 
-  const k = raw?.kpis ?? {};
+  const k: NonNullable<RawAssignmentDetail["kpis"]> = raw?.kpis ?? {};
   return {
     id: raw?._id ?? raw?.id ?? "",
     title: raw?.title ?? "—",
     courseName,
-    lmsId: raw?.lmsId?._id ?? (typeof raw?.lmsId === "string" ? raw.lmsId : undefined),
-    groupId: raw?.group?._id ?? (typeof raw?.group === "string" ? raw.group : undefined),
+    lmsId: (raw?.lmsId as RawTitled | undefined)?._id ?? (typeof raw?.lmsId === "string" ? raw.lmsId : undefined),
+    groupId: (raw?.group as RawTitled | undefined)?._id ?? (typeof raw?.group === "string" ? raw.group : undefined),
     dueDate: fmtDate(dueDate),
     rawDueDate: dueDate,
     files: Array.isArray(raw?.files) ? raw.files : [],

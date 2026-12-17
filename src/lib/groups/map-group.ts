@@ -4,6 +4,66 @@
  */
 import type { GroupRow, GroupStats, GroupDetail, RosterStudent, GroupStatus, RosterPayment } from "@/lib/db/groups";
 
+/* ── Raw backend document shapes (only the fields the mappers read) ── */
+interface RawNamed {
+  _id?: string;
+  name?: string;
+  nameEn?: string;
+}
+type RawObj = RawNamed | undefined;
+
+interface RawSchedule {
+  startTime?: string;
+  endTime?: string;
+  zoomLink?: string;
+  lectureDay?: string;
+}
+
+export interface RawRosterEntry {
+  _id?: string;
+  student?: {
+    _id?: string;
+    id?: string;
+    name?: string;
+    email?: string;
+    number?: string;
+    phone?: string;
+    country?: string;
+    leadSource?: string;
+  };
+  totalFee?: number;
+  paidAmount?: number;
+  enrolledDate?: string;
+  createdAt?: string;
+  leadSource?: string;
+  progress?: number;
+  status?: boolean;
+}
+
+export interface RawGroup {
+  _id?: string;
+  id?: string;
+  title?: string;
+  groupImages?: string[];
+  category?: RawNamed | string | null;
+  subcategory?: RawNamed | string | null;
+  createdAt?: string;
+  startDate?: string;
+  endDate?: string;
+  schedule?: RawSchedule[];
+  status?: string;
+  numberOfStudents?: number;
+  students?: RawRosterEntry[];
+  revenue?: number;
+  collected?: number;
+  revenueTarget?: number;
+  paidAmount?: number;
+  outstanding?: number;
+  remaining?: number;
+  lmsCourses?: unknown[];
+  whatsappGroupLink?: string;
+}
+
 function fmtDate(iso?: string): string {
   if (!iso) return "—";
   const d = new Date(iso);
@@ -17,16 +77,16 @@ function mapStatus(s?: string): GroupStatus {
   return "pending";
 }
 
-export function mapGroupRow(raw: any): GroupRow {
-  const sched = raw?.schedule?.[0] ?? {};
+export function mapGroupRow(raw: RawGroup | null | undefined): GroupRow {
+  const sched: RawSchedule = raw?.schedule?.[0] ?? {};
   return {
-    id: raw?._id ?? raw?.id,
+    id: raw?._id ?? raw?.id as string,
     title: raw?.title ?? "—",
     image: Array.isArray(raw?.groupImages) ? (raw.groupImages[0] ?? "") : "",
-    category: raw?.category?.name ?? raw?.category?.nameEn ?? "—",
-    subcategory: raw?.subcategory?.name ?? raw?.subcategory?.nameEn ?? "—",
-    categoryId: raw?.category?._id ?? (typeof raw?.category === "string" ? raw.category : ""),
-    subcategoryId: raw?.subcategory?._id ?? (typeof raw?.subcategory === "string" ? raw.subcategory : ""),
+    category: (raw?.category as RawObj)?.name ?? (raw?.category as RawObj)?.nameEn ?? "—",
+    subcategory: (raw?.subcategory as RawObj)?.name ?? (raw?.subcategory as RawObj)?.nameEn ?? "—",
+    categoryId: (raw?.category as RawObj)?._id ?? (typeof raw?.category === "string" ? raw.category : ""),
+    subcategoryId: (raw?.subcategory as RawObj)?._id ?? (typeof raw?.subcategory === "string" ? raw.subcategory : ""),
     createdAt: fmtDate(raw?.createdAt),
     startDate: fmtDate(raw?.startDate),
     endDate: fmtDate(raw?.endDate),
@@ -38,8 +98,8 @@ export function mapGroupRow(raw: any): GroupRow {
   };
 }
 
-function mapRoster(entry: any): RosterStudent {
-  const s = entry?.student ?? {};
+function mapRoster(entry: RawRosterEntry | null | undefined): RosterStudent {
+  const s: NonNullable<RawRosterEntry["student"]> = entry?.student ?? {};
   const total = entry?.totalFee ?? 0;
   const paid = entry?.paidAmount ?? 0;
   const payment: RosterPayment = total > 0 ? (paid >= total ? "paid" : paid > 0 ? "partial" : "pending") : "pending";
@@ -58,7 +118,7 @@ function mapRoster(entry: any): RosterStudent {
   };
 }
 
-export function mapGroupDetail(raw: any): GroupDetail {
+export function mapGroupDetail(raw: RawGroup | null | undefined): GroupDetail {
   return {
     ...mapGroupRow(raw),
     revenueTarget: raw?.revenueTarget ?? 0,

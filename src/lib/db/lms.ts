@@ -35,7 +35,8 @@ export interface CurriculumItem {
   title: string;
   videoSource?: VideoSource;
   videoUrl?: string;
-  quiz?: any;
+  /** Quiz id, or the populated quiz document when the backend expands it. */
+  quiz?: string | { id?: string; _id?: string; titleEn?: string; titleAr?: string };
 }
 export interface CurriculumModule {
   id: string;

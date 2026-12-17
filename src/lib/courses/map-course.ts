@@ -4,7 +4,162 @@
  */
 import type { CourseRow, Difficulty, CourseStatus } from "@/types";
 
-const FALLBACK_THUMB = "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400&h=240&fit=crop";
+/** A review as stored on the backend course document. */
+interface RawReview {
+  rating?: number;
+  consentToPublish?: boolean;
+  comment?: string;
+  [key: string]: unknown;
+}
+
+/** A populated user / instructor document. */
+interface RawPerson {
+  _id?: string;
+  id?: string;
+  name?: string;
+  nameEn?: string;
+  firstName?: string;
+  lastName?: string;
+}
+
+interface RawTag {
+  nameEn?: string;
+  nameAr?: string;
+  name?: string;
+}
+
+interface RawLesson {
+  titleEn?: string;
+  titleAr?: string;
+  duration?: string;
+  isFreePreview?: boolean;
+}
+
+interface RawModule {
+  titleEn?: string;
+  titleAr?: string;
+  items?: RawLesson[];
+  lessons?: RawLesson[];
+}
+
+interface RawPrice {
+  price?: number;
+  salePrice?: number;
+}
+
+/** A backend course document (`GET /courses`) — only the fields the mapper reads. */
+export interface RawCourse {
+  _id?: string;
+  id?: string;
+  slug?: string;
+  titleEn?: string;
+  titleAr?: string;
+  pricing?: { egp?: RawPrice; sar?: RawPrice; usd?: RawPrice };
+  lectures?: number;
+  modules?: RawModule[];
+  category?: string | { nameEn?: string; nameAr?: string };
+  level?: string;
+  students?: number | unknown[];
+  textReviews?: RawReview[];
+  rating?: number;
+  intakes?: Record<string, unknown>[];
+  proof?: {
+    passRate?: unknown;
+    passRateBasisEn?: unknown;
+    passRateBasisAr?: unknown;
+    passRateVerifiedAt?: unknown;
+  };
+  courseCode?: string;
+  educationalLevel?: string;
+  credentialAwardedEn?: string;
+  credentialAwardedAr?: string;
+  prerequisitesEn?: string;
+  prerequisitesAr?: string;
+  teachesEn?: string[];
+  teachesAr?: string[];
+  canonicalOverride?: string;
+  robotsDirective?: CourseRow["robotsDirective"];
+  ogImage?: string;
+  ogImageAlt?: string;
+  imageAltEn?: string;
+  imageAltAr?: string;
+  suppressBrandSuffix?: boolean;
+  status?: string;
+  isFeatured?: boolean;
+  isBestseller?: boolean;
+  isTopRated?: boolean;
+  image?: string;
+  gallery?: { url?: string }[];
+  updatedAt?: string;
+  previewVideoUrl?: string;
+  headlineEn?: string;
+  headlineAr?: string;
+  subHeadlineEn?: string;
+  subHeadlineAr?: string;
+  instructorProfile?: {
+    name?: string;
+    title?: string;
+    image?: string;
+    bio?: string;
+    yearsExperience?: number;
+    hospitals?: unknown[];
+    certifications?: unknown[];
+    linkedIn?: string;
+    studentsTaught?: number;
+    rating?: number;
+  };
+  brochureUrl?: string;
+  curriculumUrl?: string;
+  programGuideUrl?: string;
+  courseOverview?: string;
+  nextStartDate?: string;
+  seatsLeft?: number;
+  seatsTotal?: number;
+  whatYouWillLearnEn?: unknown[];
+  whatYouWillLearnAr?: unknown[];
+  descriptionEn?: string;
+  descriptionAr?: string;
+  whoCanAttendEn?: string;
+  whoCanAttendAr?: string;
+  seo?: {
+    metaTitleEn?: string;
+    metaTitleAr?: string;
+    metaDescriptionEn?: string;
+    metaDescriptionAr?: string;
+    metaKeywordsEn?: unknown[];
+    metaKeywordsAr?: unknown[];
+  };
+  whyChoose?: Record<string, string>[];
+  faqs?: Record<string, string>[];
+  careerRoles?: Record<string, string>[];
+  headings?: {
+    whyChooseEn?: string;
+    whyChooseAr?: string;
+    audienceEn?: string;
+    audienceAr?: string;
+    learnEn?: string;
+    learnAr?: string;
+    careersEn?: string;
+    careersAr?: string;
+    aboutEn?: string;
+    aboutAr?: string;
+    faqEn?: string;
+    faqAr?: string;
+  };
+  relatedCourseSlugs?: unknown[];
+  finalCta?: { headingEn?: string; headingAr?: string; bodyEn?: string; bodyAr?: string };
+  quote?: { textEn?: string; textAr?: string };
+  instructors?: (string | RawPerson)[];
+  instructorIds?: (string | RawPerson)[];
+  tags?: (string | RawTag)[];
+  duration?: string;
+  variables?: Map<string, unknown> | { language?: unknown; attendanceMode?: unknown };
+  language?: unknown;
+  attendanceMode?: unknown;
+  deliveryModes?: unknown;
+}
+
+const FALLBACK_THUMB ="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400&h=240&fit=crop";
 
 function fmtDate(iso?: string): string {
   if (!iso) return "—";
@@ -16,29 +171,29 @@ function fmtDate(iso?: string): string {
  * Average rating across CONSENTED reviews only — the same set the page renders,
  * so the number and the wall beneath it can never disagree.
  */
-function avgRating(reviews?: any[]): number {
+function avgRating(reviews?: RawReview[]): number {
   if (!Array.isArray(reviews) || reviews.length === 0) return 0;
   const rated = reviews.filter((r) => typeof r?.rating === "number" && r?.consentToPublish);
   if (!rated.length) return 0;
-  return Math.round((rated.reduce((s, r) => s + r.rating, 0) / rated.length) * 10) / 10;
+  return Math.round((rated.reduce((s, r) => s + (r.rating as number), 0) / rated.length) * 10) / 10;
 }
 
 /** How many reviews may actually be published. */
-function consentedCount(reviews?: any[]): number {
+function consentedCount(reviews?: RawReview[]): number {
   return Array.isArray(reviews)
     ? reviews.filter((r) => r?.consentToPublish && String(r?.comment ?? "").trim()).length
     : 0;
 }
 
-export function mapCourse(raw: any): CourseRow {
-  const egp = raw?.pricing?.egp ?? {};
-  const sar = raw?.pricing?.sar ?? {};
-  const usd = raw?.pricing?.usd ?? {};
+export function mapCourse(raw: RawCourse): CourseRow {
+  const egp: RawPrice = raw?.pricing?.egp ?? {};
+  const sar: RawPrice = raw?.pricing?.sar ?? {};
+  const usd: RawPrice = raw?.pricing?.usd ?? {};
   const lectures =
     typeof raw?.lectures === "number"
       ? raw.lectures
       : Array.isArray(raw?.modules)
-        ? raw.modules.reduce((n: number, m: any) => n + (m?.items?.length ?? m?.lessons?.length ?? 0), 0)
+        ? raw.modules.reduce((n: number, m: RawModule) => n + (m?.items?.length ?? m?.lessons?.length ?? 0), 0)
         : 0;
   const category =
     typeof raw?.category === "string" ? raw.category : raw?.category?.nameEn ?? raw?.category?.nameAr ?? "—";
@@ -50,7 +205,7 @@ export function mapCourse(raw: any): CourseRow {
     (["Beginner", "Intermediate", "Advanced"] as const).find((d) => d.toLowerCase() === String(raw?.level ?? "").toLowerCase()) ?? "Beginner";
 
   return {
-    id: raw?._id ?? raw?.id,
+    id: raw?._id ?? raw?.id as string,
     slug: raw?.slug ?? "",
     titleEn: raw?.titleEn ?? raw?.titleAr ?? "—",
     titleAr: raw?.titleAr ?? raw?.titleEn ?? "—",
@@ -112,7 +267,7 @@ export function mapCourse(raw: any): CourseRow {
     isFeatured: !!raw?.isFeatured,
     isBestseller: !!raw?.isBestseller,
     isTopRated: !!raw?.isTopRated,
-    thumbnailUrl: raw?.image || raw?.gallery?.[0]?.url || raw?.gallery?.[0] || FALLBACK_THUMB,
+    thumbnailUrl: raw?.image || raw?.gallery?.[0]?.url || raw?.gallery?.[0] as string | undefined || FALLBACK_THUMB,
     updatedAt: fmtDate(raw?.updatedAt),
     previewVideoUrl: raw?.previewVideoUrl || undefined,
     headlineEn: raw?.headlineEn || undefined,
@@ -269,7 +424,7 @@ export function mapCourse(raw: any): CourseRow {
         : undefined,
     instructorNames: Array.isArray(raw?.instructors)
       ? raw.instructors
-          .map((i: any) =>
+          .map((i: string | RawPerson) =>
             typeof i === "string"
               ? i
               : i?.name ?? [i?.firstName, i?.lastName].filter(Boolean).join(" ").trim() ?? i?.nameEn ?? "",
@@ -277,7 +432,7 @@ export function mapCourse(raw: any): CourseRow {
           .filter(Boolean)
       : Array.isArray(raw?.instructorIds)
         ? raw.instructorIds
-            .map((i: any) =>
+            .map((i: string | RawPerson) =>
               typeof i === "string"
                 ? ""
                 : i?.name ?? [i?.firstName, i?.lastName].filter(Boolean).join(" ").trim() ?? "",
@@ -288,12 +443,12 @@ export function mapCourse(raw: any): CourseRow {
     // populated user documents depending on the endpoint.
     instructorIds: Array.isArray(raw?.instructorIds)
       ? raw.instructorIds
-          .map((i: any) => (typeof i === "string" ? i : i?._id ?? i?.id ?? ""))
+          .map((i: string | RawPerson) => (typeof i === "string" ? i : i?._id ?? i?.id ?? ""))
           .filter(Boolean)
       : undefined,
     tagLabels: Array.isArray(raw?.tags)
       ? raw.tags
-          .map((tg: any) => (typeof tg === "string" ? tg : tg?.nameEn ?? tg?.nameAr ?? tg?.name ?? ""))
+          .map((tg: string | RawTag) => (typeof tg === "string" ? tg : tg?.nameEn ?? tg?.nameAr ?? tg?.name ?? ""))
           .filter(Boolean)
       : undefined,
     duration: typeof raw?.duration === "string" ? raw.duration : undefined,
@@ -316,10 +471,10 @@ export function mapCourse(raw: any): CourseRow {
       return modes.length ? modes : undefined;
     })(),
     modules: Array.isArray(raw?.modules)
-      ? raw.modules.map((m: any) => ({
+      ? raw.modules.map((m: RawModule) => ({
           titleEn: m?.titleEn ?? m?.titleAr ?? "Module",
           titleAr: m?.titleAr ?? m?.titleEn ?? "",
-          lessons: (m?.lessons ?? m?.items ?? []).map((l: any) => ({
+          lessons: (m?.lessons ?? m?.items ?? []).map((l: RawLesson) => ({
             titleEn: l?.titleEn ?? l?.titleAr ?? "Lesson",
             titleAr: l?.titleAr ?? l?.titleEn ?? "",
             duration: l?.duration || undefined,

@@ -23,6 +23,17 @@ export interface Installment {
   invoiceId?: string;
 }
 
+/** Proof of payment attached to an invoice (uploaded file or backend receipt). */
+export interface PaymentReceipt {
+  dataUrl: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+  method?: string;
+  reference?: string;
+  paidOn?: string;
+}
+
 export interface Invoice {
   id: string;
   number: string;
@@ -44,7 +55,7 @@ export interface Invoice {
   courseThumbnail?: string;
   installments?: Installment[];
   method?: string;
-  paymentReceipt?: any;
+  paymentReceipt?: PaymentReceipt;
   studentId?: string;
   installmentIndex?: number;
   paymentPlanIndex?: number;

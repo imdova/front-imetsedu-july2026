@@ -145,7 +145,7 @@ export interface Lead {
   /** Ordered history of pipeline stage moves, newest last. Stored in lead.data.pipelineHistory. */
   pipelineHistory?: PipelineHistoryEntry[];
   /** Raw backend data sub-object — used for direct access to pipelineHistory with full logData. */
-  rawData?: Record<string, any>;
+  rawData?: Record<string, unknown>;
 }
 
 export const DEFAULT_PIPELINE: Pipeline = {

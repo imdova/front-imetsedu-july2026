@@ -10,7 +10,7 @@
 import { ok, fail, toMessage, type Result } from "@integration/lib/api-client";
 import * as coursesSvc from "@integration/services/courses";
 import * as db from "@/lib/db/courses";
-import { mapCourse } from "@/lib/courses/map-course";
+import { mapCourse, type RawCourse } from "@/lib/courses/map-course";
 import { mapCourseToForm } from "@/lib/courses/map-course-form";
 import type { CourseFormData, CourseRow } from "@/types";
 import type { CourseFormValues } from "@/validations/course-schema";
@@ -27,8 +27,8 @@ export async function fetchCourses(
   });
   if (!res.ok) return res;
   try {
-    const payload = res.data as unknown as { data?: unknown[] } | unknown[];
-    const rows: unknown[] = Array.isArray(payload) ? payload : payload?.data ?? [];
+    const payload = res.data as unknown as { data?: RawCourse[] } | RawCourse[];
+    const rows: RawCourse[] = Array.isArray(payload) ? payload : payload?.data ?? [];
     return ok(rows.map(mapCourse));
   } catch (err) {
     return fail(toMessage(err, "Failed to load courses"));
@@ -126,7 +126,7 @@ export async function createCourse(
   const res = await coursesSvc.createCourse(payload);
   if (!res.ok) return res;
   try {
-    return ok(mapCourse(unwrap(res.data)));
+    return ok(mapCourse(unwrap(res.data) as RawCourse));
   } catch (err) {
     return fail(toMessage(err, "Failed to create course"));
   }
@@ -154,7 +154,7 @@ export async function updateCourse(
   const res = await coursesSvc.updateCourse(id, toUpdatePayload(patch));
   if (!res.ok) return res;
   try {
-    return ok(res.data ? mapCourse(unwrap(res.data)) : null);
+    return ok(res.data ? mapCourse(unwrap(res.data) as RawCourse) : null);
   } catch (err) {
     return fail(toMessage(err, "Failed to update course"));
   }
@@ -260,7 +260,7 @@ export async function updateCourseForm(
   const res = await coursesSvc.updateCourse(id, toFullUpdatePayload(data));
   if (!res.ok) return res;
   try {
-    return ok(res.data ? mapCourse(unwrap(res.data)) : null);
+    return ok(res.data ? mapCourse(unwrap(res.data) as RawCourse) : null);
   } catch (err) {
     return fail(toMessage(err, "Failed to update course"));
   }
@@ -280,7 +280,7 @@ export async function duplicateCourse(
   const res = await coursesSvc.duplicateCourse(id);
   if (!res.ok) return res;
   try {
-    return ok(res.data ? mapCourse(unwrap(res.data)) : null);
+    return ok(res.data ? mapCourse(unwrap(res.data) as RawCourse) : null);
   } catch (err) {
     return fail(toMessage(err, "Failed to duplicate course"));
   }

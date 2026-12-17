@@ -16,11 +16,13 @@ import type {
   EnrolledCourse, ScheduleEvent, Grade, Certificate, Notification,
   StudentAssignment, InstallmentLine, TranscriptRow,
 } from "@/lib/db/student";
-import { mapStudentDashboard, type StudentDashboardVM } from "@/lib/student/map-dashboard";
-import { mapStudentProfile, toUpdateProfileDto, type StudentProfile, type StudentProfileForm } from "@/lib/student/map-profile";
+import { mapStudentDashboard, type StudentDashboardVM, type RawDashboard } from "@/lib/student/map-dashboard";
+import { mapStudentProfile, toUpdateProfileDto, type StudentProfile, type StudentProfileForm, type RawStudentProfile } from "@/lib/student/map-profile";
 import {
   mapEnrolledCourse, mapSchedule, mapCertificate, mapStudentNotification,
   mapStudentAssignment, mapInstallment, mapTranscriptRow, mapGradesFromTranscripts,
+  type RawCourse, type RawCertificate, type RawNotification,
+  type RawAssignment, type RawInstallment, type RawTranscript,
 } from "@/lib/student/map-portal";
 import type { AssignmentKpis } from "@/lib/db/student";
 
@@ -35,11 +37,11 @@ async function wrap<T>(fn: () => Promise<T>, msg: string): Promise<Result<T>> {
 const arr = <T>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : ((x as { data?: T[]; payments?: T[] })?.data ?? (x as { payments?: T[] })?.payments ?? []));
 
 /** Wraps a live `/student-portal/*` GET + mapper into a Result. */
-async function live<T>(path: string, map: (raw: unknown) => T, msg: string): Promise<Result<T>> {
+async function live<T, R = unknown>(path: string, map: (raw: R) => T, msg: string): Promise<Result<T>> {
   const res = await api.get<unknown>(path);
   if (!res.ok) return res;
   try {
-    return ok(map(res.data));
+    return ok(map(res.data as R));
   } catch (err) {
     return fail(toMessage(err, msg));
   }
@@ -50,31 +52,31 @@ export const fetchDashboard = async (): Promise<Result<StudentDashboardVM>> => {
   const res = await api.get<unknown>("/student-portal/dashboard");
   if (!res.ok) return res;
   try {
-    return ok(mapStudentDashboard(res.data));
+    return ok(mapStudentDashboard(res.data as RawDashboard));
   } catch (err) {
     return fail(toMessage(err, "Failed to load dashboard"));
   }
 };
 export const fetchCourses = (): Promise<Result<EnrolledCourse[]>> =>
-  live("/student-portal/courses", (d) => arr<unknown>(d).map(mapEnrolledCourse), "Failed to load courses");
+  live("/student-portal/courses", (d) => arr<RawCourse>(d).map(mapEnrolledCourse), "Failed to load courses");
 export const fetchCourse = (slug: string): Promise<Result<EnrolledCourse | null>> =>
-  live(`/student-portal/courses/${slug}`, (d) => (d ? mapEnrolledCourse(d) : null), "Failed to load course");
+  live(`/student-portal/courses/${slug}`, (d: RawCourse | null) => (d ? mapEnrolledCourse(d) : null), "Failed to load course");
 export const fetchSchedule = (): Promise<Result<ScheduleEvent[]>> =>
   live("/student-portal/schedule", mapSchedule, "Failed to load schedule");
 export const fetchGrades = (): Promise<Result<Grade[]>> =>
-  live("/student-portal/transcripts", (d) => mapGradesFromTranscripts(arr<unknown>(d)), "Failed to load grades");
+  live("/student-portal/transcripts", (d) => mapGradesFromTranscripts(arr<RawTranscript>(d)), "Failed to load grades");
 export const fetchCertificates = (): Promise<Result<Certificate[]>> =>
-  live("/student-portal/certificates", (d) => arr<unknown>(d).map(mapCertificate), "Failed to load certificates");
+  live("/student-portal/certificates", (d) => arr<RawCertificate>(d).map(mapCertificate), "Failed to load certificates");
 export const fetchNotifications = (): Promise<Result<Notification[]>> =>
-  live("/student-portal/notifications", (d) => arr<unknown>(d).map(mapStudentNotification), "Failed to load notifications");
+  live("/student-portal/notifications", (d) => arr<RawNotification>(d).map(mapStudentNotification), "Failed to load notifications");
 export const markAllRead = async (): Promise<Result<{ ok: true }>> => {
   const res = await api.patch<unknown>("/student-portal/notifications/mark-all-read");
   return res.ok ? ok({ ok: true }) : res;
 };
 export const fetchAssignments = (): Promise<Result<StudentAssignment[]>> =>
-  live("/student-portal/assignments", (d) => arr<unknown>(d).map(mapStudentAssignment), "Failed to load assignments");
+  live("/student-portal/assignments", (d) => arr<RawAssignment>(d).map(mapStudentAssignment), "Failed to load assignments");
 export const fetchAssignment = (id: string): Promise<Result<StudentAssignment | null>> =>
-  live(`/student-portal/assignments/${id}`, (d) => (d ? mapStudentAssignment(d) : null), "Failed to load assignment");
+  live(`/student-portal/assignments/${id}`, (d: RawAssignment | null) => (d ? mapStudentAssignment(d) : null), "Failed to load assignment");
 
 export interface AssignmentsWithKpis {
   assignments: StudentAssignment[];
@@ -84,8 +86,8 @@ export const fetchAssignmentsWithKpis = async (): Promise<Result<AssignmentsWith
   const res = await api.get<unknown>("/student-portal/assignments");
   if (!res.ok) return res;
   try {
-    const raw = res.data as any;
-    const rawArr = Array.isArray(raw) ? raw : (raw?.data ?? []);
+    const raw = res.data as { data?: RawAssignment[]; kpis?: Partial<AssignmentKpis> };
+    const rawArr: RawAssignment[] = Array.isArray(raw) ? raw : (raw?.data ?? []);
     return ok({
       assignments: rawArr.map(mapStudentAssignment),
       kpis: {
@@ -99,9 +101,9 @@ export const fetchAssignmentsWithKpis = async (): Promise<Result<AssignmentsWith
   }
 };
 export const fetchInstallments = (): Promise<Result<InstallmentLine[]>> =>
-  live("/student-portal/payments", (d) => arr<unknown>(d).map(mapInstallment), "Failed to load installments");
+  live("/student-portal/payments", (d) => arr<RawInstallment>(d).map(mapInstallment), "Failed to load installments");
 export const fetchTranscript = (): Promise<Result<TranscriptRow[]>> =>
-  live("/student-portal/transcripts", (d) => arr<unknown>(d).map(mapTranscriptRow), "Failed to load transcript");
+  live("/student-portal/transcripts", (d) => arr<RawTranscript>(d).map(mapTranscriptRow), "Failed to load transcript");
 
 /** LIVE: student profile from GET /student-portal/profile, mapped. */
 export const fetchProfile = (): Promise<Result<StudentProfile>> =>
@@ -112,7 +114,7 @@ export const updateProfile = async (form: StudentProfileForm): Promise<Result<St
   const res = await api.patch<unknown>("/student-portal/profile", toUpdateProfileDto(form));
   if (!res.ok) return res;
   try {
-    return ok(mapStudentProfile(res.data));
+    return ok(mapStudentProfile(res.data as RawStudentProfile));
   } catch (err) {
     return fail(toMessage(err, "Failed to save profile"));
   }
