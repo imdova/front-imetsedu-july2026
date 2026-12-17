@@ -1,6 +1,7 @@
 import { MapPin, Scale } from "lucide-react";
 
 import { Link } from "@/i18n/navigation";
+import NextLink from "next/link";
 import { comparisonContent, comparisonPath } from "@/features/marketing/lib/comparison-pages";
 import { geoContent, geoCoursePath } from "@/features/marketing/lib/geo-course-pages";
 import { CourseSectionBand } from "./sections/section-band";
@@ -46,16 +47,21 @@ export function CourseCrossLinks({ view, locale }: Pick<CourseDetailProps, "view
             <span className="text-sm font-medium text-muted-foreground">
               {tr("Weighing it against something else?", "تقارنه بشيء آخر؟")}
             </span>
-            {comparisons.map((cmp) => (
-              <Link
-                key={cmp.slug}
-                href={comparisonPath(cmp)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border/70 px-4 py-1.5 text-sm font-medium transition-colors hover:border-primary/40 hover:text-primary"
-              >
-                <Scale className="size-3.5" />
-                {comparisonContent(cmp, locale).h1}
-              </Link>
-            ))}
+            {comparisons.map((cmp) => {
+              // A comparison with no Arabic copy exists at /compare/<slug> only. The
+              // locale-aware Link would send an Arabic reader to /ar/compare/<slug>, a 404.
+              const Anchor = locale === "ar" && !cmp.ar ? NextLink : Link;
+              return (
+                <Anchor
+                  key={cmp.slug}
+                  href={comparisonPath(cmp)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border/70 px-4 py-1.5 text-sm font-medium transition-colors hover:border-primary/40 hover:text-primary"
+                >
+                  <Scale className="size-3.5" />
+                  {comparisonContent(cmp, locale).h1}
+                </Anchor>
+              );
+            })}
           </div>
         </CourseSectionBand>
       )}
