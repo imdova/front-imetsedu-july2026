@@ -377,7 +377,7 @@ Tick items as they land so a new session can resume here. Every step = small com
   - **Not tested:** signed-in admin/staff/student journeys (no seeded account on a non-production backend), checkout/payment, real form submissions (all writes are intercepted by design).
 - [x] README rewritten (setup, scripts, structure, data layer, i18n, design system, testing, deploy) and `CLAUDE.md` updated, including: *"Always reuse existing components and tokens before creating new ones."*
 - **Findings from the final checks (live today, not caused by the refactor):**
-  - The Arabic course pages link to `/ar/compare/<slug>` for three comparison pages that have no Arabic copy, so the three links 404 on the live site (same cause as the blog link bug fixed on 2026-12-17: the locale-aware `Link` adds `/ar`). Fix: in `course-detail/cross-links.tsx`, link a comparison without Arabic copy with a plain `next/link` to `/compare/<slug>`. Needs a `master` fix and a deploy.
+  - **Fixed and deployed from `master` (`22fdd9a`, 2026-12-17), merged back here (`b4db4fe`; same fix in `cross-links.tsx`). Verified on the live site: all 16 comparison links on every course page, English and Arabic, return 200.** Original finding: the Arabic course pages link to `/ar/compare/<slug>` for three comparison pages that have no Arabic copy, so the three links 404 on the live site (same cause as the blog link bug fixed on 2026-12-17: the locale-aware `Link` adds `/ar`). Fix: in `course-detail/cross-links.tsx`, link a comparison without Arabic copy with a plain `next/link` to `/compare/<slug>`. Needs a `master` fix and a deploy.
   - `/instructors` is empty on the live site; the owner has not entered instructor records (see the faculty data gap).
 
 ---
