@@ -4,9 +4,10 @@
  */
 export const JOIN_LABEL_KEYS = [
   "title", "intro", "secCard", "photoTitle", "photoHelp", "photoChoose", "photoChange", "photoErr",
+  "titleLabel", "titleNone", "titleDr", "titleProf", "titleEng", "titleMr", "titleMrs", "titleMs",
   "firstName", "lastName", "firstErr", "lastErr", "nameHelp", "country", "countryChoose", "countryErr",
-  "speciality", "specErr", "secContact", "whatsapp", "whatsappHelp", "whatsappErr", "secMore", "optional",
-  "job", "workplace", "linkedin", "quote", "secPermission", "ok1", "ok1Err", "ok2", "submit", "sending", "formErr",
+  "countrySearch", "countryEmpty", "speciality", "specErr", "job", "optional",
+  "secContact", "whatsapp", "whatsappHelp", "whatsappErr", "consentNote", "submit", "sending", "formErr",
   "cardCaption", "cardAlt", "cardPhotoAlt", "closedTitle", "closedText", "doneTitle", "doneIntro",
   "step1", "step1Text", "step2", "step2Text", "seePage",
   "specMedicine", "specDentistry", "specPharmacy", "specNursing", "specLaboratory", "specPhysiotherapy",
@@ -27,4 +28,14 @@ export const SPECIALITIES: { value: string; key: JoinLabelKey }[] = [
   { value: "Healthcare quality", key: "specQuality" },
   { value: "Healthcare administration", key: "specAdmin" },
   { value: "Other", key: "specOther" },
+];
+
+/** Name titles: the value goes on the card and the gallery (English, with the dot), the label is translated. */
+export const NAME_TITLES: { value: string; key: JoinLabelKey }[] = [
+  { value: "Dr.", key: "titleDr" },
+  { value: "Prof.", key: "titleProf" },
+  { value: "Eng.", key: "titleEng" },
+  { value: "Mr.", key: "titleMr" },
+  { value: "Mrs.", key: "titleMrs" },
+  { value: "Ms.", key: "titleMs" },
 ];
