@@ -9,7 +9,9 @@ import {
   Star,
 } from "lucide-react";
 
-import { Link } from "@/i18n/navigation";
+import NextLink from "next/link";
+
+import { articleHref } from "@/features/blog/lib/article-href";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { ArticleCardData } from "@/features/blog/lib/article-card-data";
@@ -68,10 +70,10 @@ export function ArticleCard({
   const lang = post.language === "ar" ? "ar" : "en";
 
   return (
-    <Link
+    <NextLink
       lang={lang}
       dir={lang === "ar" ? "rtl" : "ltr"}
-      href={`/blog/${post.slug}`}
+      href={articleHref(post.slug, post.language)}
       className={cn(
         "group flex flex-col overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-lg",
         featured && "ring-1 ring-primary/30",
@@ -130,6 +132,6 @@ export function ArticleCard({
           {post.authorName && <span className="ms-auto truncate font-medium text-foreground/70">{post.authorName}</span>}
         </div>
       </div>
-    </Link>
+    </NextLink>
   );
 }
