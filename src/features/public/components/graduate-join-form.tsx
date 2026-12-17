@@ -5,10 +5,12 @@ import { toast } from "sonner";
 
 import { dal } from "@/lib/dal/public";
 import type { JoinInfo } from "@/lib/dal/graduates";
+import { Camera } from "lucide-react";
 import { countries } from "@/constants/countries";
+import { CountrySelect } from "@/components/shared/country-select";
 import { Link } from "@/i18n/navigation";
 import { GraduateJoinCard } from "./graduate-join-card";
-import { SPECIALITIES, type JoinLabels } from "./graduate-join-labels";
+import { NAME_TITLES, SPECIALITIES, type JoinLabels } from "./graduate-join-labels";
 
 const HEAD = { fontFamily: "var(--font-montserrat), var(--font-arabic), 'Segoe UI', sans-serif" } as const;
 const BODY = { fontFamily: "var(--font-heading), var(--font-arabic), 'Segoe UI', sans-serif" } as const;
@@ -20,26 +22,21 @@ const BTN = `inline-flex min-h-12 items-center justify-center rounded-[10px] px-
 const ERR = "m-0 text-[15px] font-semibold text-[#B3261E]";
 const H2 = "m-0 text-[22px] font-bold tracking-[-0.01em]";
 const SECTION = "flex flex-col gap-5 border-t border-[#D9D9EC] pt-7";
-const CHECK = "mt-px size-6 flex-none accent-[#1411BA]";
 
 const fmt = (s: string, vars: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? "");
 
-/** Student self-submission: photo, name, country, speciality, WhatsApp, optional details, permissions. */
+/** Student self-submission: photo, title + name, country, speciality, optional job title, WhatsApp. */
 export function GraduateJoinForm({
   slug, cohort, labels: L, locale,
 }: { slug: string; cohort: JoinInfo; labels: JoinLabels; locale: string }) {
   const isAr = locale === "ar";
+  const [ttl, setTtl] = React.useState("");
   const [first, setFirst] = React.useState("");
   const [last, setLast] = React.useState("");
   const [country, setCountry] = React.useState(() => (countries.some((c) => c.name === cohort.country) ? cohort.country! : ""));
   const [spec, setSpec] = React.useState("");
   const [wa, setWa] = React.useState("");
   const [job, setJob] = React.useState("");
-  const [work, setWork] = React.useState("");
-  const [li, setLi] = React.useState("");
-  const [quote, setQuote] = React.useState("");
-  const [ok1, setOk1] = React.useState(false);
-  const [ok2, setOk2] = React.useState(false);
   const [photo, setPhoto] = React.useState<File | null>(null);
   const [preview, setPreview] = React.useState("");
   const [badPhoto, setBadPhoto] = React.useState(false);
@@ -53,7 +50,7 @@ export function GraduateJoinForm({
   const f = first.trim(), l = last.trim();
   const miss = {
     photo: !photo, first: !f, last: !l, country: !country, spec: !spec,
-    wa: wa.replace(/\D/g, "").length < 8, ok1: !ok1,
+    wa: wa.replace(/\D/g, "").length < 8,
   };
   const anyMiss = Object.values(miss).some(Boolean);
 
@@ -70,9 +67,8 @@ export function GraduateJoinForm({
     if (anyMiss || !photo) { setTried(true); return; }
     setTried(false); setServerErr(""); setSubmitting(true);
     const r = await dal.graduates.submitGraduate(slug, {
-      firstName: f, lastName: l, country, speciality: spec, photo,
-      whatsapp: wa.trim(), jobTitle: job, workplace: work, linkedin: li, comment: quote,
-      consentGallery: ok1, consentMarketing: ok2,
+      title: ttl, firstName: f, lastName: l, country, speciality: spec, photo,
+      whatsapp: wa.trim(), jobTitle: job,
     });
     setSubmitting(false);
     if (!r.ok) { setServerErr(r.error); toast.error(r.error); return; }
@@ -91,8 +87,9 @@ export function GraduateJoinForm({
   const card = (
     <aside className="sticky top-24 flex min-w-[min(300px,100%)] flex-[0_1_420px] flex-col gap-3.5">
       <GraduateJoinCard
-        first={f || (l ? "" : "Your")} last={l || (f ? "" : "name")} photo={preview}
-        cohortLabel={cohortLabel} programLine1={line1} programLine2={line2} alt={L.cardAlt} photoAlt={L.cardPhotoAlt}
+        name={[ttl, f, l].filter(Boolean).join(" ") || "Your Name"} speciality={spec} country={country} photo={preview}
+        cohortLabel={cohortLabel} year={String(new Date().getFullYear())}
+        programLine1={line1} programLine2={line2} alt={L.cardAlt} photoAlt={L.cardPhotoAlt}
       />
       <p className="m-0 text-center text-[15px] text-[#55547A]">{L.cardCaption}</p>
     </aside>
@@ -164,24 +161,50 @@ export function GraduateJoinForm({
 
         <section className={SECTION}>
           <h2 className={H2} style={HEAD}>{L.secCard}</h2>
-          <div className="flex min-w-0 flex-col gap-2">
-            <p className="m-0 text-base font-semibold">{L.photoTitle}</p>
-            <p className="m-0 text-[15px] leading-snug text-[#55547A]">{L.photoHelp}</p>
-            <div className="flex flex-wrap items-center gap-x-[22px] gap-y-3.5">
-              <input id="photo" type="file" accept="image/png,image/jpeg" onChange={onPhoto} className="peer sr-only" />
-              <label
-                htmlFor="photo"
-                className={`${BTN} cursor-pointer border-[1.5px] border-[#1411BA] bg-white text-[#1411BA] peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#EDAE5A]`}
-              >
-                {photo ? L.photoChange : L.photoChoose}
-              </label>
+
+          {/* Profile-style photo: click the circle to pick a file. */}
+          <div className="flex min-w-0 items-center gap-5">
+            <input id="photo" type="file" accept="image/png,image/jpeg" onChange={onPhoto} className="peer sr-only" />
+            <label
+              htmlFor="photo"
+              title={photo ? L.photoChange : L.photoChoose}
+              className="group relative grid size-[112px] flex-none cursor-pointer place-items-center overflow-hidden rounded-full border-2 border-dashed border-[#8483A6] bg-[#F4F5FF] text-[#1411BA] transition-colors hover:border-[#1411BA] peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#EDAE5A] data-[has=true]:border-solid data-[has=true]:border-[#EDAE5A]"
+              data-has={!!preview}
+            >
+              {preview ? (
+                // eslint-disable-next-line @next/next/no-img-element -- local preview of the chosen photo
+                <img src={preview} alt="" className="size-full object-cover" />
+              ) : (
+                <span className="flex flex-col items-center gap-1 text-[13px] font-semibold"><Camera className="size-7" aria-hidden="true" />{L.photoChoose}</span>
+              )}
+              {preview && (
+                <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-[#0B0A3D]/70 py-1.5 text-xs font-semibold text-white">
+                  <Camera className="size-4" aria-hidden="true" />
+                </span>
+              )}
+            </label>
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <p className="m-0 text-base font-semibold">{L.photoTitle}</p>
+              <p className="m-0 text-[15px] leading-snug text-[#55547A]">{L.photoHelp}</p>
+              {(badPhoto || showErr("photo")) && <p role="alert" className={ERR}>{L.photoErr}</p>}
             </div>
-            {(badPhoto || showErr("photo")) && <p role="alert" className={ERR}>{L.photoErr}</p>}
           </div>
 
           <div className={twoCols}>
-            {field("first", L.firstName, showErr("first"), L.firstErr,
-              <input id="first" type="text" autoComplete="given-name" value={first} onChange={(e) => setFirst(e.target.value)} className={INPUT} />)}
+            <div className="flex min-w-0 flex-col gap-2">
+              <label htmlFor="first" className="text-base font-semibold">{L.firstName}</label>
+              <div className="flex gap-2.5">
+                <select
+                  id="ttl" aria-label={L.titleLabel} value={ttl} onChange={(e) => setTtl(e.target.value)}
+                  className={`${INPUT.replace("w-full", "")} w-[88px] flex-none px-2`}
+                >
+                  <option value="">{L.titleNone}</option>
+                  {NAME_TITLES.map((t) => <option key={t.value} value={t.value}>{L[t.key]}</option>)}
+                </select>
+                <input id="first" type="text" autoComplete="given-name" value={first} onChange={(e) => setFirst(e.target.value)} className={`${INPUT.replace("w-full", "")} min-w-0 flex-1`} />
+              </div>
+              {showErr("first") && <p role="alert" className={ERR}>{L.firstErr}</p>}
+            </div>
             {field("last", L.lastName, showErr("last"), L.lastErr,
               <input id="last" type="text" autoComplete="family-name" value={last} onChange={(e) => setLast(e.target.value)} className={INPUT} />)}
           </div>
@@ -189,16 +212,20 @@ export function GraduateJoinForm({
 
           <div className={twoCols}>
             {field("country", L.country, showErr("country"), L.countryErr,
-              <select id="country" value={country} onChange={(e) => setCountry(e.target.value)} className={INPUT}>
-                <option value="">{L.countryChoose}</option>
-                {countries.map((c) => <option key={c.code} value={c.name}>{isAr ? (c.nameAr ?? c.name) : c.name}</option>)}
-              </select>)}
+              <CountrySelect
+                id="country" value={country} onChange={setCountry} locale={locale}
+                placeholder={L.countryChoose} searchPlaceholder={L.countrySearch} emptyText={L.countryEmpty}
+                className={`${INPUT} justify-between rounded-[10px] border-[#8483A6] text-base shadow-none`}
+              />)}
             {field("spec", L.speciality, showErr("spec"), L.specErr,
               <select id="spec" value={spec} onChange={(e) => setSpec(e.target.value)} className={INPUT}>
                 <option value="">{L.countryChoose}</option>
                 {SPECIALITIES.map((s) => <option key={s.value} value={s.value}>{L[s.key]}</option>)}
               </select>)}
           </div>
+
+          {field("job", opt(L.job), false, "",
+            <input id="job" type="text" autoComplete="organization-title" value={job} onChange={(e) => setJob(e.target.value)} className={INPUT} />)}
         </section>
 
         <section className={SECTION}>
@@ -208,41 +235,13 @@ export function GraduateJoinForm({
             L.whatsappHelp)}
         </section>
 
-        <section className={SECTION}>
-          <h2 className={H2} style={HEAD}>{L.secMore}</h2>
-          <div className={twoCols}>
-            {field("job", opt(L.job), false, "", <input id="job" type="text" autoComplete="organization-title" value={job} onChange={(e) => setJob(e.target.value)} className={INPUT} />)}
-            {field("work", opt(L.workplace), false, "", <input id="work" type="text" autoComplete="organization" value={work} onChange={(e) => setWork(e.target.value)} className={INPUT} />)}
-          </div>
-          <div className="flex min-w-0 flex-col gap-2">
-            <label htmlFor="li" className="text-base font-semibold">{opt(L.linkedin)}</label>
-            <input id="li" type="url" dir="ltr" autoComplete="url" value={li} onChange={(e) => setLi(e.target.value)} className={`${INPUT} ${isAr ? "text-end" : ""}`} />
-          </div>
-          <div className="flex min-w-0 flex-col gap-2">
-            <label htmlFor="quote" className="text-base font-semibold">{opt(L.quote)}</label>
-            <textarea id="quote" rows={3} maxLength={1000} value={quote} onChange={(e) => setQuote(e.target.value)} className={`${FIELD} h-24 resize-y px-3.5 py-3`} />
-          </div>
-        </section>
-
-        <section className={SECTION}>
-          <h2 className={H2} style={HEAD}>{L.secPermission}</h2>
-          <div className="flex items-start gap-3.5">
-            <input id="ok1" type="checkbox" checked={ok1} onChange={(e) => setOk1(e.target.checked)} className={CHECK} />
-            <label htmlFor="ok1" className="text-base leading-normal">{L.ok1}</label>
-          </div>
-          {showErr("ok1") && <p role="alert" className={ERR}>{L.ok1Err}</p>}
-          <div className="flex items-start gap-3.5">
-            <input id="ok2" type="checkbox" checked={ok2} onChange={(e) => setOk2(e.target.checked)} className={CHECK} />
-            <label htmlFor="ok2" className="text-base leading-normal">{L.ok2} <span className="text-[#55547A]">{L.optional}</span></label>
-          </div>
-        </section>
-
         <div className="flex flex-col gap-3">
           <button type="submit" disabled={submitting} className={`${BTN} min-h-[58px] w-full cursor-pointer border-0 bg-[#1411BA] text-lg text-white disabled:cursor-wait disabled:opacity-70`}>
             {submitting ? L.sending : L.submit}
           </button>
           {tried && anyMiss && <p role="alert" className="m-0 text-base font-semibold text-[#B3261E]">{L.formErr}</p>}
           {serverErr && <p role="alert" className="m-0 text-base font-semibold text-[#B3261E]">{serverErr}</p>}
+          <p className="m-0 text-center text-[13px] leading-snug text-[#55547A]">{L.consentNote}</p>
         </div>
       </form>
       {card}

@@ -116,9 +116,8 @@ export async function fetchJoinInfo(slug: string): Promise<Result<JoinInfo>> { r
 export async function submitGraduate(
   slug: string,
   input: {
-    firstName: string; lastName: string; country: string; speciality: string; photo: File;
-    whatsapp: string; jobTitle?: string; workplace?: string; linkedin?: string; comment?: string;
-    consentGallery: boolean; consentMarketing: boolean;
+    title?: string; firstName: string; lastName: string; country: string; speciality: string; photo: File;
+    whatsapp: string; jobTitle?: string;
   },
 ): Promise<Result<{ success: boolean; name: string; cohort: string }>> {
   const form = new FormData();
@@ -127,12 +126,10 @@ export async function submitGraduate(
   form.append("country", input.country);
   form.append("speciality", input.speciality);
   form.append("whatsapp", input.whatsapp);
-  for (const k of ["jobTitle", "workplace", "linkedin", "comment"] as const) {
+  for (const k of ["title", "jobTitle"] as const) {
     const v = input[k]?.trim();
     if (v) form.append(k, v);
   }
-  form.append("consentGallery", String(input.consentGallery));
-  form.append("consentMarketing", String(input.consentMarketing));
   form.append("photo", input.photo, input.photo.name);
   return svc.submitGraduate(slug, form);
 }

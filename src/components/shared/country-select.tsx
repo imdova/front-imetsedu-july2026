@@ -44,6 +44,7 @@ function Flag({ country }: { country: Country }) {
 }
 
 export function CountrySelect({
+  id,
   value,
   onChange,
   locale = "en",
@@ -53,6 +54,8 @@ export function CountrySelect({
   disabled,
   className,
 }: {
+  /** Lets a `<label htmlFor>` point at the trigger button. */
+  id?: string;
   /** The country's English name, or "" when nothing is picked. */
   value: string;
   onChange: (name: string) => void;
@@ -70,6 +73,7 @@ export function CountrySelect({
     <Popover open={open} onOpenChange={disabled ? undefined : setOpen}>
       <PopoverTrigger asChild>
         <button
+          id={id}
           type="button"
           disabled={disabled}
           className={cn(
