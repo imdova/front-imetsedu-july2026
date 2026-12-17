@@ -1,6 +1,6 @@
 import { cache } from "react";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 
 import { dal } from "@/lib/dal";
@@ -79,7 +79,12 @@ export default async function ArticleDetailPage({
    * real 404 until an Arabic article with this slug exists.
    */
   const postLanguage = post.language === "ar" ? "ar" : "en";
-  if (locale !== postLanguage) notFound();
+  // An article exists in one language only. A link carrying the other locale
+  // (the listings used to build /ar/blog/<english-slug>) goes to the real URL
+  // instead of a 404; the canonical already names that URL.
+  if (locale !== postLanguage) {
+    permanentRedirect(postLanguage === "ar" ? `/ar/blog/${post.slug}` : `/blog/${post.slug}`);
+  }
 
   /*
    * Resolve the post's author to a real faculty member with a profile page.

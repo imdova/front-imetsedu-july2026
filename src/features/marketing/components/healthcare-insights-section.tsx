@@ -2,7 +2,10 @@ import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { ArrowRight, Clock, Newspaper } from "lucide-react";
 
+import NextLink from "next/link";
+
 import { Link } from "@/i18n/navigation";
+import { articleHref } from "@/features/blog/lib/article-href";
 import { dal } from "@/lib/dal";
 import { Button } from "@/components/ui/button";
 
@@ -36,9 +39,9 @@ export async function HealthcareInsightsSection() {
 
       <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {posts.map((p) => (
-          <Link
+          <NextLink
             key={p.id}
-            href={`/blog/${p.slug}`}
+            href={articleHref(p.slug, p.language)}
             className="group flex h-full flex-col overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm transition-all hover:-translate-y-1 hover:border-[#0b3fa8]/40 hover:shadow-md"
           >
             <div className="relative aspect-[2/1] overflow-hidden bg-blue-50">
@@ -58,7 +61,7 @@ export async function HealthcareInsightsSection() {
                 <Clock className="size-3.5" /> {t("insightsReadTime", { count: p.readingMinutes || 5 })}
               </p>
             </div>
-          </Link>
+          </NextLink>
         ))}
       </div>
     </section>
