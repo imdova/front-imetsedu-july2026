@@ -127,6 +127,7 @@ export const PERMISSION_REGISTRY: UmCategory[] = [
         icon: "UserPlus", accent: "#f59e0b",
         permissions: [
           p("crm.leads.view", "View", "عرض"),
+          p("crm.leads.view_all", "View all leads", "عرض كل العملاء", "Without it: own leads only", "بدونها: عملاؤه فقط"),
           p("crm.leads.create", "Create", "إنشاء"),
           p("crm.leads.edit", "Edit", "تعديل"),
           p("crm.leads.delete", "Delete", "حذف"),
