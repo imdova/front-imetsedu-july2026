@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { dal } from "@/lib/dal";
+import { dal } from "@/lib/dal/public";
 
 /**
  * Counts one view of an article, from the browser.

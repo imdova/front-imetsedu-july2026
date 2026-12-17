@@ -14,7 +14,7 @@ import {
 import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
-import { dal } from "@/lib/dal";
+import { dal } from "@/lib/dal/public";
 import { fbLeadContext, fireBrowserLead } from "@/lib/meta-events";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

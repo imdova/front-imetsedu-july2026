@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 
-import { dal } from "@/lib/dal";
+import { dal } from "@/lib/dal/public";
 import { postWebhook } from "@/lib/webhook";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

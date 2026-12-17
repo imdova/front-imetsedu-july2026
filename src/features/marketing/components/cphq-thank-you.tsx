@@ -3,7 +3,7 @@
 import * as React from "react";
 import { CheckCircle2, MessageCircle, ArrowLeft, PartyPopper, Mail, CalendarClock } from "lucide-react";
 
-import { dal } from "@/lib/dal";
+import { dal } from "@/lib/dal/public";
 import { gaEvent, fbqTrack } from "@/lib/analytics";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { toast } from "sonner";
 
-import { dal } from "@/lib/dal";
+import { dal } from "@/lib/dal/public";
 import type { CaptureLeadInput } from "@/lib/dal/landing";
 import { fbLeadContext, fireBrowserLead } from "@/lib/meta-events";
 

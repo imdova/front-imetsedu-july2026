@@ -5,7 +5,7 @@ import * as React from "react";
 import { Camera, CheckCircle2, GraduationCap, Loader2, Lock, Send } from "lucide-react";
 import { toast } from "sonner";
 
-import { dal } from "@/lib/dal";
+import { dal } from "@/lib/dal/public";
 import type { JoinInfo } from "@/lib/dal/graduates";
 import { countries } from "@/constants/countries";
 import { Button } from "@/components/ui/button";

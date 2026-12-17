@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { dal } from "@/lib/dal";
+import { dal } from "@/lib/dal/public";
 import { cn } from "@/lib/utils";
 import { extractYouTubeVideoId } from "@/features/marketing/lib/youtube-id";
 import { YouTubePlayer } from "@/features/marketing/components/youtube-player";

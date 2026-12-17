@@ -48,6 +48,10 @@ const nextConfig: NextConfig = {
   // The default 11-worker static-generation fan-out exhausts memory on this
   // machine (197 prerendered pages). Cap concurrency and force fewer workers.
   experimental: {
+    // Next only unwraps barrel packages on its own list. `radix-ui` is not on it, and
+    // `import { Dialog } from "radix-ui"` otherwise ships every primitive in the package
+    // (navigation menu, toast, slider, context menu... ~100 KB) to every page.
+    optimizePackageImports: ["radix-ui"],
     staticGenerationMaxConcurrency: 4,
     staticGenerationMinPagesPerWorker: 60,
     staticGenerationRetryCount: 1,

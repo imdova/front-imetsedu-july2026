@@ -316,8 +316,14 @@ Tick items as they land so a new session can resume here. Every step = small com
     - **Branch note:** the graduates session committed `c80f73d` (join-form details) onto this branch because both sessions share one working folder. It is unrelated to this work and sits under my two commits.
 
 ### Phase 5 — Performance
-- [ ] Bundle analysis; client→server component conversions where safe (F11)
-- [ ] Third-party scripts: load Pixel/GA/Clarity after interaction or idle; skip on admin routes
+- [~] Bundle analysis (done, 2 fixes) ; client→server conversions not started (F11)
+  - **Method:** two production builds of the same tree, one without and one with the changes; sum the `<script>` files each prerendered page loads (raw and gzip). Single measurement, no noise, but it is build output, not Lighthouse.
+  - **Finding 1, whole data layer shipped to public forms:** 13 client components on public pages (contact, apply dialog, lead forms, pay link, view counter...) imported the full `dal` barrel; one object holding every domain, it cannot be tree-shaken, so each form page downloaded ~180 KB of admin/finance/LMS services. Fix: new `src/lib/dal/public.ts` (only the 9 domains public forms use); the 13 files change one import line.
+  - **Finding 2, whole Radix package shipped everywhere:** `radix-ui` (umbrella package) is not on Next's barrel-optimisation list, so every page carried ~110 KB of unused primitives (navigation menu, toast, slider, context menu...). Fix: `experimental.optimizePackageImports: ["radix-ui"]` in `next.config.ts`.
+  - **Result (raw JS per page, includes the 110 KB legacy-polyfill file that modern browsers skip):** home 948 → 791 KB, courses 1,015 → 857, contact 1,201 → 880, `/lp/mix/cphq` 1,213 → 906 (-25%), gzip 373 → 291 KB. Not yet measured: the effect on TBT/LCP (needs Lighthouse after deploy).
+  - **Left as is:** the rest of the shared set is React (195 KB) and Next's client runtime (218 KB), which a framework swap would be needed to shrink. The HTML's inline flight data (~220 KB on the home page) is the page's own markup, nothing oversized in it.
+- [x] Third-party scripts: skip on admin routes. New `PublicOnly` wrapper (`components/analytics/public-only.tsx`) mounts Pixel/GA/Clarity only outside `/admin`, `/staff`, `/instructor`, `/student` (regex tested on 10 paths; verified in a browser that the three trackers still load on a public page). Meta Pixel already loads `fbevents.js` on first interaction (earlier work). GA and Clarity still load `afterInteractive`; deferring them to interaction/idle is NOT done (it would drop PageViews of bounce visits: your call, as with Meta).
+- [ ] Landing CLS 0.269 (`/lp/mix/cphq`): could NOT be reproduced locally (0 shifts in a 375 px emulation of the new build). Treat as unconfirmed; re-run Lighthouse on the live page after this is deployed before changing anything.
 - [ ] Image pass: remaining raw `<img>`, explicit sizes, `priority` only for LCP
 - [ ] Re-check ISR/tag caching; never cache private data publicly
 - [ ] Targets: LCP < 2.5 s, CLS < 0.1, INP < 200 ms, Lighthouse mobile ≥ 90

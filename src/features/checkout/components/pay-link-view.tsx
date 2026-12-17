@@ -5,7 +5,7 @@ import Image from "next/image";
 import { ShieldCheck, Lock, GraduationCap, Receipt, Loader2, CreditCard } from "lucide-react";
 import { toast } from "sonner";
 
-import { dal } from "@/lib/dal";
+import { dal } from "@/lib/dal/public";
 import type { PublicPaymentLink, PaymentType } from "@/lib/dal/payment-links";
 import { useRouter } from "@/i18n/navigation";
 import { formatCurrency } from "@/lib/utils";

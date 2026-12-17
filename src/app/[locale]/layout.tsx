@@ -17,6 +17,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { MetaPixel } from "@/components/analytics/meta-pixel";
 import { GoogleAnalytics } from "@/components/analytics/google-analytics";
 import { MicrosoftClarity } from "@/components/analytics/microsoft-clarity";
+import { PublicOnly } from "@/components/analytics/public-only";
 import { SiteSettingsProvider } from "@/components/providers/site-settings-provider";
 import { dal } from "@/lib/dal";
 import { TITLE_SUFFIX } from "@/lib/seo-titles";
@@ -140,9 +141,11 @@ export default async function LocaleLayout({
         suppressHydrationWarning
         className="min-h-full bg-background text-foreground"
       >
-        <MetaPixel pixelId={publicSettings?.integrations?.metaPixelId} />
-        <GoogleAnalytics measurementId={publicSettings?.integrations?.gaMeasurementId} />
-        <MicrosoftClarity />
+        <PublicOnly>
+          <MetaPixel pixelId={publicSettings?.integrations?.metaPixelId} />
+          <GoogleAnalytics measurementId={publicSettings?.integrations?.gaMeasurementId} />
+          <MicrosoftClarity />
+        </PublicOnly>
         {/* Only what the shell itself reads. Each route area nests its own
             scope (see src/i18n/scopes.ts) — handing the whole catalogue to
             every page put ~170 KB of admin strings into public HTML. */}

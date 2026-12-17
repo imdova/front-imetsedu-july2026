@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { CheckCircle2, FileText, Loader2, Send, Upload, X } from "lucide-react";
 
-import { dal } from "@/lib/dal";
+import { dal } from "@/lib/dal/public";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

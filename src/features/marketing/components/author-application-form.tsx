@@ -4,7 +4,7 @@ import * as React from "react";
 import { toast } from "sonner";
 import { Check, CheckCircle2, ChevronDown, Loader2, Send } from "lucide-react";
 
-import { dal } from "@/lib/dal";
+import { dal } from "@/lib/dal/public";
 import { cn } from "@/lib/utils";
 import { countries } from "@/constants/countries";
 import { Button } from "@/components/ui/button";
