@@ -6,7 +6,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-IMETS Medical School — admin/staff/instructor/student console (Next.js 16 App Router frontend). Talks to a live NestJS backend at `https://main-api.imetsedu.com` (overridable via `NEXT_PUBLIC_API_URL`).
+IMETS Medical School — the public marketing site (English + Arabic) and the admin/staff/instructor/student consoles in one Next.js 16 App Router app. Talks to a live NestJS backend at `https://main-api.imetsedu.com` (overridable via `NEXT_PUBLIC_API_URL`). Setup, structure and deploy steps are in `README.md`; the refactor history and before/after numbers are in `docs/REFACTOR_PLAN.md`.
+
+## Working rules
+
+- **Always reuse existing components and tokens before creating new ones.** Look in `components/ui`, `components/shared` (Section, SectionHeading, FaqList, DataLoadError, EmptyState...) and the tokens in `src/app/globals.css` first. Brand colours are tokens (`--brand-navy`, `--brand-gold`, `--info`...), not hex values in pages. `/style-guide` shows what exists.
+- **Do not deploy, push, or touch production data or the DB schema without the owner's explicit go-ahead.** Refactor work stays on `refactor/foundation`; live fixes go on `master`, are deployed from there, then merged back.
+- **No fabricated content.** No invented reviews, ratings, counts, student names, stock portraits posing as people, or countdowns that restart. Placeholder content is a bug: report it instead of shipping it.
+- **Never print or commit secrets.** `.env*` is git-ignored.
+- **No Arabic FAQ questions or fields** (owner decision).
+- Keep `npm run lint:ratchet` from going up (no new `any`, no new unused variables); lower `scripts/lint-baseline.json` when you clean a file.
+- Format only the files you touch (`npm run format -- <paths>`).
+- Verify a page change at 375 / 768 / 1280 px in both languages (`npm run e2e:capture` + `e2e:diff`), and run the smoke tests (`npm run e2e`) before calling it done.
 
 ## Commands
 
@@ -14,11 +25,19 @@ IMETS Medical School — admin/staff/instructor/student console (Next.js 16 App 
 npm run dev      # next dev --webpack   → http://localhost:3000
 npm run build    # next build --webpack
 npm run start    # next start (production)
-npm run lint      # eslint
-npx tsc --noEmit  # type-check (no separate "typecheck" script — run tsc directly)
+npm run lint            # eslint (fails today: pre-existing problems, see the ratchet)
+npm run lint:ratchet    # per-rule counts may only go down (scripts/lint-baseline.json)
+npm run typecheck       # tsc --noEmit
+npm run test:titles     # title length limits (also runs in prebuild)
+npm run check:i18n      # per-area message scopes + public-message-keys.json current (fix: npm run gen:i18n-keys)
+npm run check:geo       # doorway-page guard for country pages
+npm run check:raw-keys -- <url>   # no raw message keys on screen
+npm run audit:seo -- --base <url> # titles, descriptions, canonicals, JSON-LD, sitemaps, HTML weight
+E2E_BASE_URL=<url> npm run e2e    # Playwright smoke tests (90; writes are mocked, safe against production)
+npm run e2e:capture -- <label> [baseUrl]; npm run e2e:diff -- <before> <after>   # screenshots at 3 widths + pixel diff
 ```
 
-There is no test suite/framework configured in this repo (no `test` script, no `*.test.ts` files under `src/`).
+There are no unit tests for components. Safety comes from the guard scripts above, the Playwright smoke tests in `e2e/` and the screenshot diff. `npm run build` runs `prebuild` first (message keys, geo guard, title test). A build for comparison can go to its own folder with `NEXT_DIST_DIR=.next/<name>`. Stop any `next start` you launched before building again: a server left running corrupts the next build.
 
 **Why `--webpack` and not the default Turbopack:** Next.js 16 makes Turbopack the default bundler for `next dev`/`next build`. On this Windows dev box, Turbopack's dev server hit a fatal `os error 10055` (socket buffer exhaustion) after sustained use. `package.json` pins both scripts to `--webpack` to avoid it. Don't remove the flag without confirming Turbopack is stable here first.
 
@@ -37,6 +56,8 @@ UI components → @/lib/dal/*  → either @integration/services/* (live backend)
 - **The migration from mock to live is per-function, not per-file, and is already well underway** — open the specific DAL file you're touching and check: functions with a `LIVE:` comment call `@integration/services/*` against the real backend; anything else still delegates to `@/lib/db/*`. Don't assume a whole domain is "still mock" or "already live" — verify the function.
 - `@integration/*` (`src/integration/`) is a vendored, framework-agnostic clone of the backend's API surface: ~38 service domains (`src/integration/services/<domain>/{index,*.service,types}.ts`), each calling through `src/integration/lib/api-client.ts` (`api.get/post/patch/delete`). Internal imports use `@integration/*`, not `@/*`, so it has no alias collisions with the host app.
 - The HTTP client's token source is injected, not hardcoded — see next section. Base URL defaults to `https://main-api.imetsedu.com`, overridden by `NEXT_PUBLIC_API_URL`. **Never point `NEXT_PUBLIC_API_URL` at this app's own port** (e.g. `localhost:3000`) — `src/proxy.ts` and several pages make server-side fetches back through the configured API URL, and pointing it at the Next.js server itself creates a self-referential request that queues behind itself and can hang a request for tens of minutes (this happened; see git history around the `.env` fix).
+- **Client components on public pages import `@/lib/dal/public`, not `@/lib/dal`.** The barrel holds every domain and cannot be tree-shaken; importing it from a public form added ~180 KB of admin code to the page.
+- **Caching:** public GETs use Next's data cache (300 s unless a call passes `revalidate`); authed GETs and writes are `no-store`. A GET that looks public (`requireAuth: false`) but returns one person's data must pass `revalidate: false`. After admin edits the backend pings `POST /api/revalidate` (scopes course, blog, category, instructor, review, job, marketing, settings; secret `REVALIDATE_SECRET`). A new editable entity needs both a scope there and a ping in its backend service, or edits wait for the timer.
 - `src/lib/api-client.config.ts` (`bootstrapApiClient()`) wires the client-side token (Zustand `user.access_token`) — client components only. `src/lib/api-client.server.ts` (`configureServerApiClient()`) wires the server-side token (the `imets_token` cookie via `next/headers`) — **never import this from a client component or from the `@/lib/dal` barrel**; it pulls in `next/headers` which breaks client bundles. Wire it from a server `layout.tsx` only.
 
 ## Auth, roles, and permissions — read this before touching any of it
@@ -100,6 +121,9 @@ This was the subject of an extended debugging session; the mechanism is non-obvi
 
 - Locales: `en` (default, **no URL prefix**) and `ar` (prefixed `/ar/...`). Config: `src/i18n/routing.ts` (`defineRouting`), per-request loader `src/i18n/request.ts` (dynamically imports `messages/<locale>.json`).
 - **Always navigate via `src/i18n/navigation.ts`'s exports (`Link`, `useRouter`, `usePathname`, `redirect`), never `next/navigation` directly** — these wrappers add/strip the locale prefix automatically. `usePathname()` from this wrapper returns the path *without* the locale prefix, matching nav-model `href`s directly.
+- **Each route area ships only the message namespaces its client components read** (`src/i18n/scopes.json`, `IntlScope`). Reading a namespace the area does not ship shows a raw key on screen with no error; `npm run check:i18n` catches it. After adding a key a public client component reads, run `npm run gen:i18n-keys`.
+- **A page that exists in one language only** (e.g. `/compare/*` pages without Arabic copy) must be linked with a plain `next/link` and an explicit href: the `@/i18n/navigation` `Link` would add `/ar` on an Arabic page and the link would 404. `locale="en"` on that Link is worse (it yields `/en/...`, a redirect and a duplicate URL).
+- Use logical properties (`ms-*`, `ps-*`, `start-*`) so RTL works; check new UI in both directions.
 - Message catalogs are flat-ish JSON in `messages/en.json` / `messages/ar.json` (large files, no separate translation-management tooling) — `useTranslations("Namespace")` keys into them by top-level namespace.
 - `src/proxy.ts` strips/restores the locale prefix manually for its own path matching (see auth section) — it does this in addition to, not instead of, delegating to `next-intl`'s own middleware at the end.
 
@@ -114,6 +138,7 @@ No other slices exist; don't add cross-cutting state here without checking if it
 ## Component layering (3 altitudes, each depends only downward)
 
 - `src/components/ui/` — shadcn/Radix primitives, dumb, generated. Don't hand-edit business logic in here.
+- `src/content/` — structured content (landing pages, geo, compare, policies) kept out of components, so copy changes do not touch markup.
 - `src/components/shared/` — reusable-but-composed (DataTable over TanStack Table, the Tiptap-based RichTextEditor, the dnd-kit SortableList, PermissionGate, MultiSelect, etc.) — domain-agnostic.
 - `src/features/<domain>/components/` — domain-aware composition (crm, courses, dashboard, staff, student, instructor, marketing, blog, auth, ...). This is where most page-specific UI actually lives; route files under `src/app/[locale]/**` are typically thin wrappers that fetch via the DAL and render a `features/*` component.
 

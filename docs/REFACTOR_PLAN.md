@@ -327,7 +327,7 @@ Tick items as they land so a new session can resume here. Every step = small com
   - **Checked in a browser on a production build:** the booking modal opens on `/lp/mix/cphq2` and the "Learn More" dialog opens on the course page.
   - **Measured (two builds, same method as above):** no change on home, courses, blog, contact (±0.1 KB); landing pages -2 to -7 KB raw (`/lp/mix/cphq` 906 → 904, `/lp/mix/cphq2` 916 → 909). The honest result: these were small components. The 34 % figure said nothing about shipped JavaScript, because the other client files are genuinely interactive (forms, menus, accordions, players, carousels, countdowns, geo-priced cards) and the home page is already composed of server sections.
   - **Not done, and why:** splitting big interactive components into a server shell + client leaf (`course-curriculum` 346 lines, `knowledge-timeline` 254, `reviews-showcase` 450, `public-header` 263): the whole file is the interaction, the saving would be a few KB each and the rewrite touches interaction code with no test net. Worth it only if Lighthouse on the live site shows long main-thread tasks from them.
-  - **Found:** `features/marketing/components/graduation-projects.tsx` has no importer (dead code; deletion left for the dead-code pass).
+  - **Note:** `features/marketing/components/graduation-projects.tsx` has no importer today; it is kept on purpose for real projects (owner decision, 4.2).
 - [x] Third-party scripts: skip on admin routes. New `PublicOnly` wrapper (`components/analytics/public-only.tsx`) mounts Pixel/GA/Clarity only outside `/admin`, `/staff`, `/instructor`, `/student` (regex tested on 10 paths; verified in a browser that the three trackers still load on a public page). Meta Pixel already loads `fbevents.js` on first interaction (earlier work). GA and Clarity still load `afterInteractive`; deferring them to interaction/idle is NOT done (it would drop PageViews of bounce visits: your call, as with Meta).
 - [ ] Landing CLS 0.269 (`/lp/mix/cphq`): could NOT be reproduced locally (0 shifts in a 375 px emulation of the new build). Treat as unconfirmed; re-run Lighthouse on the live page after this is deployed before changing anything.
 - [x] Image pass: audited, nothing to fix in code; 3 unused files deleted.
@@ -345,9 +345,40 @@ Tick items as they land so a new session can resume here. Every step = small com
 - [ ] Targets: LCP < 2.5 s, CLS < 0.1, INP < 200 ms, Lighthouse mobile ≥ 90
 
 ### Phase 6 — Verification and documentation
-- [ ] Build, lint, types, tests, all pages at 375 / 768 / 1280 px, console + link checks
-- [ ] Before/after table (needs the baselines from Phase 2)
-- [ ] README (setup, structure, deploy), update CLAUDE.md including: *"Always reuse existing components and tokens before creating new ones."*
+- [x] Verification of `refactor/foundation` (HEAD `73a5ccd` plus the docs commit), 2026-12-17, on a local production build against the live API:
+  - `tsc` 0 errors; `lint:ratchet` 255 = baseline (no rule worse); `test:titles` 7 pass (2 live-only skipped); `test:email` pass; `check:geo`, `check:i18n`, `check:raw-keys` (36 pages), `check:alt` (0 images without alt) all OK; production build exit 0.
+  - **90 Playwright smoke tests pass** (desktop 1280 + mobile 375): public pages, course detail, catalog, locale/RTL, sitemap/robots/301s/headers, role gating, login error path, landing lead forms (writes mocked).
+  - **Screenshots, 35 pages x 3 widths (375 / 768 / 1280), live site vs this build, captured the same day:** 99 of 105 within 0.5 %. The six that differ: `/blog` x3 (card images load unevenly between any two captures; known since 4.1) and `/instructors` x3 (see below).
+  - **`/instructors` differs on purpose:** the live page is empty (no instructor records exist); this build says "Faculty profiles are not available at the moment." with an "Explore Programs" button (the empty states from 4.4).
+  - **Console and links:** 43 pages (key pages, all 22 landing pages, course and blog pages, both locales) opened in Chrome: 0 console errors, 0 uncaught exceptions, every page HTTP 200. 189 unique internal links checked: **3 broken, all on the live site too** (see Findings below).
+  - `audit:seo` on this build: 0 sitemap problems, 0 header problems, 0 images without alt, 0 raw `<img>`; **6 errors, all "HTML over 250 KB"** (home 505 KB, `/ar` 535 KB, course pages ~480 KB, `/courses` 251 KB, `/ar/courses` 263 KB); unchanged from before the refactor, the 250 KB budget is still undecided (it is mostly inline Next flight data = the page's own content).
+- [x] Before / after (frontend; "before" = `master`, which is what is live, "after" = `refactor/foundation`; same counting script on both trees):
+
+| Measure | Before | After |
+|---|---|---|
+| `tsc` errors | 0 | 0 |
+| ESLint problems (`no-explicit-any`) | 437 (330) | **255 (159)**, ratchet enforced |
+| Files over 800 lines / over 500 | 10 / 56 | **1 / 47** (the 1 is a content data file, `sales-orientation.ts`) |
+| Hard-coded hex colours | 1,286 | 1,095 (-15 %) |
+| Arbitrary Tailwind colour classes (`bg-[#...]`) | 928 | 731 (-21 %) |
+| Landing pages | 22 hand-built, 330-640 lines each, 200+ shared lines between pairs | shared sections + data, page files 145-270 lines |
+| Landing lead forms | 4 forms repeating capture, tracking and field code | one `useLeadCapture` hook + shared field/success/submit pieces |
+| Source size (TS/TSX) | 1,175 files, 156,636 lines | 1,271 files, 156,659 lines (flat: code was moved, not deleted; +96 files from splitting, content and tests) |
+| Smoke / end-to-end tests | 0 | 90 (+ 7 title tests, email tests, 6 guard scripts) |
+| Visual-regression tooling | none | capture + diff at 3 widths, 35 pages |
+| Raw JS a public page loads (raw, incl. 110 KB legacy polyfills) | home 948 KB, courses 1,015, contact 1,201, `/lp/mix/cphq` 1,213 | **791, 857, 880, 906** (-17 % to -25 %); gzip `/lp/mix/cphq` 373 -> 291 KB |
+| Client JS shipped by public forms (DAL barrel) | ~180 KB of admin code in every form page | 0 (`dal/public`) |
+| Analytics on signed-in pages | Pixel, GA, Clarity loaded | not loaded on admin/staff/student/instructor |
+| Static files (logo, hero, partner logos) | `max-age=0`, revalidated every visit | 1 day + 7 days stale-while-revalidate |
+| Unused images in `public/` | 3 (1.3 MB) | deleted |
+| Backend (branch `refactor/crm-service-split`, **not deployed**) | `crm.service.ts` 3,994 lines, 20 tests | 279-line facade + 9 services, **506 tests** (457 characterise CRM behaviour); helmet, rate limits, CORS list, 25 MB body limit prepared |
+
+  - **Not measured, needs a deploy:** Lighthouse (the 2026-12-15 live baseline in §2.2 stands: mobile performance 58-83, TBT 500-930 ms, landing CLS 0.269). A lab run against a local server is not comparable with it. The mobile score and TBT should move with the -17 % to -25 % JS, but that is a prediction, not a result. The landing-page CLS could not be reproduced locally.
+  - **Not tested:** signed-in admin/staff/student journeys (no seeded account on a non-production backend), checkout/payment, real form submissions (all writes are intercepted by design).
+- [x] README rewritten (setup, scripts, structure, data layer, i18n, design system, testing, deploy) and `CLAUDE.md` updated, including: *"Always reuse existing components and tokens before creating new ones."*
+- **Findings from the final checks (live today, not caused by the refactor):**
+  - The Arabic course pages link to `/ar/compare/<slug>` for three comparison pages that have no Arabic copy, so the three links 404 on the live site (same cause as the blog link bug fixed on 2026-12-17: the locale-aware `Link` adds `/ar`). Fix: in `course-detail/cross-links.tsx`, link a comparison without Arabic copy with a plain `next/link` to `/compare/<slug>`. Needs a `master` fix and a deploy.
+  - `/instructors` is empty on the live site; the owner has not entered instructor records (see the faculty data gap).
 
 ---
 
