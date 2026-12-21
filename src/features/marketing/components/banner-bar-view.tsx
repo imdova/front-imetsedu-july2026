@@ -41,7 +41,7 @@ export function BannerBarView({ banners }: { banners: PublicBanner[] }) {
   };
 
   return (
-    <div className={cn("relative flex items-center justify-center gap-3 px-4 py-2 text-center text-sm", VARIANT[banner.variant] ?? VARIANT.info)}>
+    <div className={cn("relative flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-10 py-2 text-center text-sm", VARIANT[banner.variant] ?? VARIANT.info)}>
       <span className="font-medium">{banner.message}</span>
       {banner.linkUrl && banner.linkLabel && (
         <a href={banner.linkUrl} className="underline underline-offset-2 hover:opacity-90">

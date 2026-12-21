@@ -109,7 +109,7 @@ export default async function PublicLayout({
         />
         {/* Paths for <CardIcon>, referenced by course cards. Once per page. */}
         <CardIconSprite />
-        <PublicBannerBar />
+        <PublicBannerBar locale={locale} />
         <PublicHeader logoLight={logoLight} logoBlue={logoBlue} locale={locale} megaCategories={megaCategories} megaCourses={megaCourses} />
         <main className="flex-1">{children}</main>
         <FooterGate><PublicFooter logoLight={logoLight} /></FooterGate>

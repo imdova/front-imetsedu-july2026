@@ -62,6 +62,10 @@ export function PublicHeader({
   }));
 
   return (
+    // Home: the navbar floats over the hero. A zero-height relative wrapper makes
+    // it start under the announcement bar instead of on top of it. Elsewhere the
+    // wrapper disappears (display: contents) so the sticky navbar still sticks.
+    <div className={isHome ? "relative z-40 h-0" : "contents"}>
     <header
       className={cn(
         "top-0 z-40",
@@ -258,5 +262,6 @@ export function PublicHeader({
         </div>
       </div>
     </header>
+    </div>
   );
 }
