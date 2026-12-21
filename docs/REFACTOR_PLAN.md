@@ -329,7 +329,7 @@ Tick items as they land so a new session can resume here. Every step = small com
   - **Not done, and why:** splitting big interactive components into a server shell + client leaf (`course-curriculum` 346 lines, `knowledge-timeline` 254, `reviews-showcase` 450, `public-header` 263): the whole file is the interaction, the saving would be a few KB each and the rewrite touches interaction code with no test net. Worth it only if Lighthouse on the live site shows long main-thread tasks from them.
   - **Note:** `features/marketing/components/graduation-projects.tsx` has no importer today; it is kept on purpose for real projects (owner decision, 4.2).
 - [x] Third-party scripts: skip on admin routes. New `PublicOnly` wrapper (`components/analytics/public-only.tsx`) mounts Pixel/GA/Clarity only outside `/admin`, `/staff`, `/instructor`, `/student` (regex tested on 10 paths; verified in a browser that the three trackers still load on a public page). Meta Pixel already loads `fbevents.js` on first interaction (earlier work). GA and Clarity still load `afterInteractive`; deferring them to interaction/idle is NOT done (it would drop PageViews of bounce visits: your call, as with Meta).
-- [ ] Landing CLS 0.269 (`/lp/mix/cphq`): could NOT be reproduced locally (0 shifts in a 375 px emulation of the new build). Treat as unconfirmed; re-run Lighthouse on the live page after this is deployed before changing anything.
+- [ ] Landing CLS 0.269 (`/lp/mix/cphq`): re-run on the live page 2026-12-21 after the deploy: unchanged (0.269 mobile, 0.129 desktop), blamed on the lead form far down the page, still **not reproducible in a real throttled Chrome** (0 shifts). See Phase 6. Not changed.
 - [x] Image pass: audited, nothing to fix in code; 3 unused files deleted.
   - **Static audit of public code** (admin/finance/student screens excluded): every `next/image`/`SmartImage` has width+height or `fill`+`sizes` (2 admin upload previews lack `sizes`, left alone); `priority` is set on 8 hero/header images only; the 12 raw `<img>` left on public pages are deliberate (country flags 20-24 px with width/height and lazy; QR/certificate on the public profile; a lightbox; the graduate card). `SmartImage` already routes every allow-listed host through the optimizer (AVIF/WebP) and falls back to the original file on error.
   - **Measured in a 375 px emulation of the new build** (home, courses, blog): all images come through `/_next/image`; home total 158 KB (hero 60-70 KB), courses 82 KB, blog 132 KB; courses and blog LCP is text, not an image; home LCP is the hero (1.4 s warm on localhost, not comparable to Lighthouse). The hero was fetched twice (750 w and 828 w): an artefact of the emulator's DPR 2.00000003 (375 x DPR = 750.00001), the preload and the `<img>` carry the same `srcset`/`sizes`; not a site bug, no change made.
@@ -375,6 +375,26 @@ Tick items as they land so a new session can resume here. Every step = small com
 
   - **Not measured, needs a deploy:** Lighthouse (the 2026-12-15 live baseline in §2.2 stands: mobile performance 58-83, TBT 500-930 ms, landing CLS 0.269). A lab run against a local server is not comparable with it. The mobile score and TBT should move with the -17 % to -25 % JS, but that is a prediction, not a result. The landing-page CLS could not be reproduced locally.
   - **Not tested:** signed-in admin/staff/student journeys (no seeded account on a non-production backend), checkout/payment, real form submissions (all writes are intercepted by design).
+- [x] **Lighthouse on the live site after the deploy, 2026-12-21** (same method and machine as §2.2; mobile = median of 3 runs, desktop = 1 run; the baseline was a single run, so differences under about 5 points are noise):
+
+| Page | Form | Perf before -> after | LCP | TBT | CLS |
+|---|---|---|---|---|---|
+| `/` | mobile | 58 -> **76** (72/76/77) | 4.8 -> 4.0 s | 930 -> 390 ms | 0 |
+| `/` | desktop | 93 -> 94 | 1.4 -> 1.4 s | 60 -> 10 ms | 0 |
+| `/courses` | mobile | 68 -> **86** | 4.1 -> **2.1 s** | 670 -> 400 ms | 0 |
+| `/courses` | desktop | 95 -> 97 | 0.9 s | 0 | 0 |
+| `/courses/cphq-preparation` | mobile | 82 -> 83 | 2.4 -> 2.3 s | 520 -> 470 ms | 0 |
+| `/courses/cphq-preparation` | desktop | 96 -> 96 | 1.0 s | 10 ms | 0 |
+| `/lp/mix/cphq` | mobile | 67 -> **65** | 2.4 s | 500 -> **610 ms** | **0.269 (unchanged)** |
+| `/lp/mix/cphq` | desktop | 82 -> 89 | 1.1 s | 0 -> 10 ms | 0.126 -> 0.129 |
+| `/blog` | mobile | 83 -> **90** | 2.2 -> 2.1 s | 520 -> 290 ms | 0 |
+| `/blog` | desktop | 94 -> 95 | 1.3 s | 0 | 0 |
+
+  - Accessibility 89-100 and SEO 100 unchanged; Best Practices still 77 on every page (third-party cookies from the trackers).
+  - **Targets from the brief (mobile >= 90, LCP < 2.5 s, CLS < 0.1) are met on:** `/blog` (90), `/courses` LCP, course detail LCP. **Not met:** home (76, LCP 4.0 s), course detail (83), the landing page (65, CLS 0.269). The refactor moved the catalogue and blog a long way; it did not reach 90 on mobile everywhere.
+  - **Home is still the weak page.** The same shared script chunk (`3794-...js`) costs about 2.0 s of script time on a throttled phone; Google Analytics 0.35 s and Clarity 0.24 s on top. The Phase 5 plan item "defer GA/Clarity" (owner decision pending) is the next lever.
+  - **Landing page CLS 0.269 is real in Lighthouse (3 of 3 runs) but the cause is not found.** Both shifts (0.135 each) are blamed on the lead form near the bottom of the page (about 10,900 px down). In a real Chrome with the same phone size, 4x CPU and slow-4G throttling, and again after resizing the viewport to the full page height (what Lighthouse's screenshot step does), there were **0 layout shifts**. So it is either a Lighthouse measurement artifact or something that only happens in its own run. Nothing was changed for it. Worth checking in field data (Search Console, Core Web Vitals) before spending time here.
+  - Raw reports are in the scratchpad of the session (not committed).
 - [x] README rewritten (setup, scripts, structure, data layer, i18n, design system, testing, deploy) and `CLAUDE.md` updated, including: *"Always reuse existing components and tokens before creating new ones."*
 - **Findings from the final checks (live today, not caused by the refactor):**
   - **Fixed and deployed from `master` (`22fdd9a`, 2026-12-17), merged back here (`b4db4fe`; same fix in `cross-links.tsx`). Verified on the live site: all 16 comparison links on every course page, English and Arabic, return 200.** Original finding: the Arabic course pages link to `/ar/compare/<slug>` for three comparison pages that have no Arabic copy, so the three links 404 on the live site (same cause as the blog link bug fixed on 2026-12-17: the locale-aware `Link` adds `/ar`). Fix: in `course-detail/cross-links.tsx`, link a comparison without Arabic copy with a plain `next/link` to `/compare/<slug>`. Needs a `master` fix and a deploy.
