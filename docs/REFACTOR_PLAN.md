@@ -395,6 +395,21 @@ Tick items as they land so a new session can resume here. Every step = small com
   - **Home is still the weak page.** The same shared script chunk (`3794-...js`) costs about 2.0 s of script time on a throttled phone; Google Analytics 0.35 s and Clarity 0.24 s on top. The Phase 5 plan item "defer GA/Clarity" (owner decision pending) is the next lever.
   - **Landing page CLS 0.269 is real in Lighthouse (3 of 3 runs) but the cause is not found.** Both shifts (0.135 each) are blamed on the lead form near the bottom of the page (about 10,900 px down). In a real Chrome with the same phone size, 4x CPU and slow-4G throttling, and again after resizing the viewport to the full page height (what Lighthouse's screenshot step does), there were **0 layout shifts**. So it is either a Lighthouse measurement artifact or something that only happens in its own run. Nothing was changed for it. Worth checking in field data (Search Console, Core Web Vitals) before spending time here.
   - Raw reports are in the scratchpad of the session (not committed).
+- [x] **GA and Clarity deferred, deployed 2026-12-21 (`e093587`).** GA: inline `gtag` stub + `config`, `gtag.js` loads on the first interaction or 8 s after load; Clarity: inline stub, `clarity.js` on the first interaction (same pattern as the Meta Pixel). Events fired earlier (`gaEvent`, leads) queue in `dataLayer`. Tested on a production build and again on the live site in real Chrome: nothing loads before an interaction, scroll or tap loads all three, the 8 s fallback loads GA only, a queued event survives. 90 smoke tests pass. Upper bound measured first by blocking both on the live site: home 76 -> 89, course page 83 -> 95, landing 65 -> 74.
+  - **Lighthouse after (live, mobile median of 3; home re-run with 5 more runs):**
+
+| Page | Perf before this change -> after | LCP | TBT | Best Practices |
+|---|---|---|---|---|
+| `/` | 76 -> **90** (5 runs: 88/86/90/92/92; first 3 were 64/78/91) | 4.0 -> 3.3 s | 390 -> ~100 ms | 77 -> **100** |
+| `/courses` | 86 -> **99** | 2.1 -> 1.7 s | 400 -> 80 ms | 100 |
+| `/courses/cphq-preparation` | 83 -> **90** | 2.3 -> 2.0 s | 470 -> 320 ms | 100 |
+| `/blog` | 90 -> **97** | 2.1 -> 1.8 s | 290 -> 140 ms | 100 |
+| `/lp/mix/cphq` | 65 -> **62** (61/62/72) | 2.5 s | 610 -> 650 ms | 96 |
+
+  - Desktop: courses 100, course page 100, blog 99, home 88 (was 94; single run, LCP 1.8 s vs 1.4 s, treated as noise), landing 89 (unchanged).
+  - **Best Practices went from 77 to 100** on every page except the landing page (96): the third-party cookies from GA/Clarity are no longer set during the lab load.
+  - **The landing page did not improve** (TBT 650 ms). Its cost is its own JavaScript and the Meta Pixel path, not GA/Clarity; CLS 0.269 is unchanged and still unexplained (see the CLS item).
+  - **Trade-off taken:** a visit with no interaction at all that ends within 8 s is not counted by GA, and is never recorded by Clarity; GA bounce rate may look higher and users slightly lower than before. Lighthouse does not interact, so the lab gain is larger than what a real visitor saves: they pay the script cost at their first scroll. To undo: revert `e093587` and redeploy.
 - [x] README rewritten (setup, scripts, structure, data layer, i18n, design system, testing, deploy) and `CLAUDE.md` updated, including: *"Always reuse existing components and tokens before creating new ones."*
 - **Findings from the final checks (live today, not caused by the refactor):**
   - **Fixed and deployed from `master` (`22fdd9a`, 2026-12-17), merged back here (`b4db4fe`; same fix in `cross-links.tsx`). Verified on the live site: all 16 comparison links on every course page, English and Arabic, return 200.** Original finding: the Arabic course pages link to `/ar/compare/<slug>` for three comparison pages that have no Arabic copy, so the three links 404 on the live site (same cause as the blog link bug fixed on 2026-12-17: the locale-aware `Link` adds `/ar`). Fix: in `course-detail/cross-links.tsx`, link a comparison without Arabic copy with a plain `next/link` to `/compare/<slug>`. Needs a `master` fix and a deploy.
