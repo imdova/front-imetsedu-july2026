@@ -8,6 +8,9 @@ import { SmartImage } from "@/components/shared/smart-image";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+/** How long after page load an autoplay video waits for a first interaction. */
+const AUTOPLAY_FALLBACK_MS = 6000;
+
 /**
  * YouTube player that autoplays on mount and attempts to unmute immediately.
  *
@@ -56,10 +59,36 @@ export function YouTubePlayer({
    * player on mount — script work and requests every visitor paid for whether
    * or not they watched, which is where LCP and INP degrade on a mid-range
    * phone. Non-autoplay embeds now render a thumbnail and only mount the real
-   * player once someone actually asks for it. Autoplay embeds are unchanged:
-   * they have to be live on mount to autoplay at all.
+   * player once someone actually asks for it. Autoplay embeds also start
+   * from the thumbnail, a little later (see the effect below).
    */
-  const [activated, setActivated] = React.useState(autoPlay);
+  const [activated, setActivated] = React.useState(false);
+
+  /**
+   * Autoplay embeds start late rather than on mount. Measured on the live CPHQ
+   * landing page: the player's own scripts (~1.2 MB, ~1.3 s of main-thread time)
+   * and its first seconds of video cost 25 Lighthouse points on a phone
+   * (62 -> 87 with YouTube blocked) and are what Lighthouse reports as a 0.27
+   * layout shift (the shift is inside YouTube's iframe). The poster is on screen
+   * from the first paint; the video starts, muted as before, on the visitor's
+   * first scroll/tap/key, or `AUTOPLAY_FALLBACK_MS` after the page has loaded,
+   * whichever comes first. Tapping the poster starts it at once.
+   */
+  React.useEffect(() => {
+    if (!autoPlay || activated) return;
+    const start = () => setActivated(true);
+    const events = ["pointerdown", "keydown", "touchstart", "scroll"] as const;
+    events.forEach((e) => window.addEventListener(e, start, { once: true, passive: true }));
+    let timer: number | undefined;
+    const arm = () => { timer = window.setTimeout(start, AUTOPLAY_FALLBACK_MS); };
+    if (document.readyState === "complete") arm();
+    else window.addEventListener("load", arm, { once: true });
+    return () => {
+      events.forEach((e) => window.removeEventListener(e, start));
+      window.removeEventListener("load", arm);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [autoPlay, activated]);
 
   const hostRef = React.useRef<HTMLDivElement>(null);
   const playerRef = React.useRef<any>(null);

@@ -61,7 +61,7 @@ export function OfferHero({ lead, children }: { lead: OfferLead; children: React
 
         {/* video / preview card */}
         <div className="overflow-hidden rounded-2xl border-2 border-[#f4c430]/70 bg-white/5 text-white shadow-2xl ring-1 ring-white/10 backdrop-blur-sm">
-          <YouTubePlayer videoId="R9-6cBqzczo" unmuteLabel="اضغط لتشغيل الصوت" />
+          <YouTubePlayer videoId="R9-6cBqzczo" unmuteLabel="اضغط لتشغيل الصوت" priority />
           <div className="grid grid-cols-3 gap-2 p-4 text-center text-xs">
             {[
               { icon: CalendarDays, v: "10", l: "Weeks" },
