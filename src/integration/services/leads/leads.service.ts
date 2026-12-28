@@ -22,10 +22,10 @@ export function updateLead(id: string, input: UpdateLeadDto): Promise<Result<Lea
   return api.patch<Lead>(LEADS_API.UPDATE(id), input);
 }
 
-/** Public endpoint — no auth required. Phone is the local number without country code. */
+/** Staff only (crm.leads.view): it answers "is this phone a lead?", so it needs a login.
+ * Phone is the local number without country code. */
 export function checkLeadPhone(phone: string): Promise<Result<{ exists: boolean; leadId?: string }>> {
   return api.get<{ exists: boolean; leadId?: string }>(LEADS_API.CHECK_PHONE(phone), {
-    requireAuth: false,
     // Keyed by a phone number and answers "does this lead exist": a lead created a minute ago must be found.
     revalidate: false,
   });
