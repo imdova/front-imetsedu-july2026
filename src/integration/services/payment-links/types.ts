@@ -22,6 +22,10 @@ export interface PaymentEntryDto {
   payerName?: string;
   payerEmail?: string;
   amount?: number;
+  /** "stripe" (signature-verified webhook) or "paypal"; absent on payments recorded before providers were stored. */
+  provider?: string;
+  /** true only when PayPal itself confirmed the capture. */
+  verified?: boolean;
   paidAt?: string;
 }
 

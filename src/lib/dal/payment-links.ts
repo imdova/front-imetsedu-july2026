@@ -31,7 +31,26 @@ export interface PaymentEntry {
   payerName: string;
   payerEmail: string;
   amount: number;
+  /**
+   * True when the server confirmed the payment: a Stripe webhook, or a PayPal capture it checked
+   * with PayPal. A PayPal payment the visitor's browser reported (and every PayPal payment recorded
+   * before the check existed) is NOT confirmed and must not count as collected money.
+   */
+  confirmed: boolean;
   paidAt: string;
+}
+
+/** Splits a link's payments into confirmed money and payments still to be checked in PayPal. */
+export function summarizePayments(payments: PaymentEntry[]) {
+  const sum = (rows: PaymentEntry[]) => rows.reduce((s, p) => s + (p.amount || 0), 0);
+  const confirmed = payments.filter((p) => p.confirmed);
+  const unverified = payments.filter((p) => !p.confirmed);
+  return {
+    confirmedCount: confirmed.length,
+    confirmedTotal: sum(confirmed),
+    unverifiedCount: unverified.length,
+    unverifiedTotal: sum(unverified),
+  };
 }
 
 export interface PublicPaymentLink {
@@ -78,6 +97,7 @@ const map = (d: svc.PaymentLinkDto): PaymentLink => ({
     payerName: p.payerName ?? "",
     payerEmail: p.payerEmail ?? "",
     amount: p.amount ?? 0,
+    confirmed: p.provider === "stripe" || p.verified === true,
     paidAt: p.paidAt ?? "",
   })),
   createdAt: d.createdAt ?? "",

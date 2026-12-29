@@ -4,7 +4,7 @@ import * as React from "react";
 import Image from "next/image";
 import {
   Link2, Copy, Check, ExternalLink, Trash2, Plus, Loader2, Search, SearchX,
-  BadgeCheck, Repeat, Receipt, GraduationCap, Wallet, GripVertical,
+  BadgeCheck, Repeat, Receipt, GraduationCap, Wallet, GripVertical, AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -14,7 +14,7 @@ import {
 import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 
 import { dal } from "@/lib/dal";
-import { PAYMENT_CURRENCIES, type PaymentCurrency, type PaymentLink, type PaymentType } from "@/lib/dal/payment-links";
+import { PAYMENT_CURRENCIES, summarizePayments, type PaymentCurrency, type PaymentLink, type PaymentType } from "@/lib/dal/payment-links";
 import type { CourseRow } from "@/types";
 import { useConfirm } from "@/hooks/use-confirm";
 import { usePermission } from "@/hooks/use-permission";
@@ -440,7 +440,7 @@ function CourseColumn({ col, handle, ...cb }: { col: CourseColumnData; handle?: 
 
 /** A single payment-type card inside a course column. */
 function LinkCard({ l, canDelete, copied, linkUrl, onCopy, onRemove }: { l: PaymentLink } & ColumnCallbacks) {
-  const collected = l.payments.reduce((s, p) => s + (p.amount || 0), 0);
+  const pay = summarizePayments(l.payments);
   return (
     <article className="group relative overflow-hidden rounded-xl border border-border/70 bg-card shadow-sm transition-shadow hover:shadow-md">
       <div className="p-3.5">
@@ -458,14 +458,22 @@ function LinkCard({ l, canDelete, copied, linkUrl, onCopy, onRemove }: { l: Paym
           <span className="font-heading text-lg font-bold tabular-nums text-primary">{formatCurrency(l.total, l.currency)}</span>
           {l.discount > 0 && <span className="text-xs text-muted-foreground line-through tabular-nums">{formatCurrency(l.amount, l.currency)}</span>}
         </div>
-        {l.payments.length > 0 ? (
+        {pay.confirmedCount > 0 && (
           <p className="mt-1 flex items-center gap-1 text-[11px] text-success">
             <BadgeCheck className="size-3.5" />
-            {l.payments.length} payment{l.payments.length > 1 ? "s" : ""} · {formatCurrency(collected, l.currency)} collected
+            {pay.confirmedCount} payment{pay.confirmedCount > 1 ? "s" : ""} · {formatCurrency(pay.confirmedTotal, l.currency)} collected
           </p>
-        ) : (
-          <p className="mt-1 text-[11px] text-muted-foreground">No payments yet</p>
         )}
+        {pay.unverifiedCount > 0 && (
+          <p
+            className="mt-1 flex items-center gap-1 text-[11px] text-warning"
+            title="PayPal payments reported by the customer's browser and not confirmed by PayPal. Check each one in your PayPal account before counting it as received."
+          >
+            <AlertTriangle className="size-3.5" />
+            {pay.unverifiedCount} PayPal payment{pay.unverifiedCount > 1 ? "s" : ""} not verified · {formatCurrency(pay.unverifiedTotal, l.currency)} (check in PayPal)
+          </p>
+        )}
+        {l.payments.length === 0 && <p className="mt-1 text-[11px] text-muted-foreground">No payments yet</p>}
       </div>
       <div className="flex items-center gap-2 border-t p-2.5">
         <Button size="sm" variant={copied === l.token ? "default" : "outline"} className="flex-1 gap-1.5" onClick={() => onCopy(l.token)}>
