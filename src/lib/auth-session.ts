@@ -80,7 +80,3 @@ export function persistRefreshToken(token: string): void {
   if (typeof window === "undefined") return;
   try { window.localStorage.setItem("imets_refresh", token); } catch { /* ignore */ }
 }
-export function readRefreshToken(): string | null {
-  if (typeof window === "undefined") return null;
-  try { return window.localStorage.getItem("imets_refresh"); } catch { return null; }
-}

@@ -40,13 +40,6 @@ export interface FilterableCourse {
   facets: CourseFacets;
 }
 
-export const SPECIALTY_OPTIONS = [
-  { value: "healthcare_quality", labelKey: "filterSpecialtyQuality" },
-  { value: "infection_control", labelKey: "filterSpecialtyInfection" },
-  { value: "leadership", labelKey: "filterSpecialtyLeadership" },
-  { value: "patient_safety", labelKey: "filterSpecialtySafety" },
-] as const;
-
 export const CERT_OPTIONS = [
   { value: "cphq", labelKey: "filterCertCphq", hintKey: "certHintCphq" },
   { value: "cic", labelKey: "filterCertCic", hintKey: "certHintCic" },

@@ -5,12 +5,9 @@ import { ok, fail, toMessage, api, type Result } from "@integration/lib/api-clie
 import * as rolesSvc from "@integration/services/roles";
 import * as invitationsSvc from "@integration/services/invitations";
 import * as db from "@/lib/db/user-management";
-import type { UmUser, UmStats, UmDepartment, UmRole, UmInvitation } from "@/lib/db/user-management";
+import type { UmUser, UmDepartment, UmRole, UmInvitation } from "@/lib/db/user-management";
 import type { UserDetail } from "@/lib/db/admin";
-import {
-  mapStaff, computeUmStats, mapDepartment, mapRole, mapInvitation, grantedToPermissions,
-  type RawStaff, type RawDepartment, type RawInvitation,
-} from "@/lib/admin/map-user-mgmt";
+import { mapStaff, mapDepartment, mapRole, mapInvitation, grantedToPermissions, type RawStaff, type RawDepartment, type RawInvitation } from "@/lib/admin/map-user-mgmt";
 
 async function wrap<T>(fn: () => Promise<T>, msg: string): Promise<Result<T>> {
   try {
@@ -33,16 +30,6 @@ export const fetchUmUsers = async (): Promise<Result<UmUser[]>> => {
     return ok(arr<RawStaff>(res.data).map(mapStaff));
   } catch (err) {
     return fail(toMessage(err, "Failed to load users"));
-  }
-};
-
-export const fetchUmStats = async (): Promise<Result<UmStats>> => {
-  const res = await api.get<unknown>("/user-management/staff", { params: { limit: 200 } });
-  if (!res.ok) return res;
-  try {
-    return ok(computeUmStats(arr<RawStaff>(res.data).map(mapStaff)));
-  } catch (err) {
-    return fail(toMessage(err, "Failed to load user stats"));
   }
 };
 
@@ -204,8 +191,6 @@ export const acceptInvitation = (token: string, password: string): Promise<Resul
 
 export const resendUmInvite = (invitationId: string): Promise<Result<void>> =>
   api.patch<void>(`/user-management/invitations/${invitationId}/resend`, {});
-export const cancelUmInvite = (invitationId: string): Promise<Result<void>> =>
-  api.patch<void>(`/user-management/invitations/${invitationId}/cancel`, {});
 export const deleteUmInvite = (invitationId: string): Promise<Result<void>> =>
   api.delete<void>(`/user-management/invitations/${invitationId}`);
 

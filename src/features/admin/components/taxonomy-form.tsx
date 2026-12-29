@@ -48,39 +48,84 @@ interface TaxonomyFormProps {
   lead?: React.ReactNode;
   /** Categories: the browser requires names and slug, and slug and description carry an asterisk. */
   strict?: boolean;
+  /** Called after "Reset" puts the form fields back, so a parent can reset the fields it owns (e.g. the parent category). */
+  onReset?: () => void;
   save: (input: CreateCategoryInput) => Promise<Result<unknown>>;
 }
 
+/** The values the form starts from (and goes back to on "Reset"). */
+const startingValues = (i?: TaxonomyInitial) => ({
+  nameEn: i?.nameEn ?? "",
+  nameAr: i?.nameAr ?? "",
+  slug: i?.slug ?? "",
+  icon: i?.icon ?? "",
+  headlineEn: i?.headlineEn ?? "",
+  headlineAr: i?.headlineAr ?? "",
+  descEn: i?.descriptionEn ?? "",
+  descAr: i?.descriptionAr ?? "",
+  metaTitleEn: i?.metaTitleEn ?? "",
+  metaTitleAr: i?.metaTitleAr ?? "",
+  metaDescEn: i?.metaDescriptionEn ?? "",
+  metaDescAr: i?.metaDescriptionAr ?? "",
+  kwEn: i?.metaKeywordsEn ?? [],
+  kwAr: i?.metaKeywordsAr ?? [],
+  faqs: (i?.faqs ?? []).map((f) => ({ q: f.questionEn ?? "", a: f.answerEn ?? "" })),
+});
+
 /** The setup / SEO / FAQ form shared by course categories and subcategories. */
-export function TaxonomyForm({ initial, isEdit, lead, strict = false, save }: TaxonomyFormProps) {
+export function TaxonomyForm({ initial, isEdit, lead, strict = false, onReset, save }: TaxonomyFormProps) {
   const t = useTranslations("Admin");
   const router = useRouter();
 
-  const [nameEn, setNameEn] = React.useState(initial?.nameEn ?? "");
-  const [nameAr, setNameAr] = React.useState(initial?.nameAr ?? "");
-  const [slug, setSlug] = React.useState(initial?.slug ?? "");
+  const start = startingValues(initial);
+  const [nameEn, setNameEn] = React.useState(start.nameEn);
+  const [nameAr, setNameAr] = React.useState(start.nameAr);
+  const [slug, setSlug] = React.useState(start.slug);
   const [slugEdited, setSlugEdited] = React.useState(Boolean(initial?.slug));
-  const [icon, setIcon] = React.useState(initial?.icon ?? "");
-  const [headlineEn, setHeadlineEn] = React.useState(initial?.headlineEn ?? "");
-  const [headlineAr, setHeadlineAr] = React.useState(initial?.headlineAr ?? "");
-  const [descEn, setDescEn] = React.useState(initial?.descriptionEn ?? "");
-  const [descAr, setDescAr] = React.useState(initial?.descriptionAr ?? "");
-  const [metaTitleEn, setMetaTitleEn] = React.useState(initial?.metaTitleEn ?? "");
-  const [metaTitleAr, setMetaTitleAr] = React.useState(initial?.metaTitleAr ?? "");
-  const [metaDescEn, setMetaDescEn] = React.useState(initial?.metaDescriptionEn ?? "");
-  const [metaDescAr, setMetaDescAr] = React.useState(initial?.metaDescriptionAr ?? "");
-  const [kwEn, setKwEn] = React.useState<string[]>(initial?.metaKeywordsEn ?? []);
-  const [kwAr, setKwAr] = React.useState<string[]>(initial?.metaKeywordsAr ?? []);
+  const [icon, setIcon] = React.useState(start.icon);
+  const [headlineEn, setHeadlineEn] = React.useState(start.headlineEn);
+  const [headlineAr, setHeadlineAr] = React.useState(start.headlineAr);
+  const [descEn, setDescEn] = React.useState(start.descEn);
+  const [descAr, setDescAr] = React.useState(start.descAr);
+  const [metaTitleEn, setMetaTitleEn] = React.useState(start.metaTitleEn);
+  const [metaTitleAr, setMetaTitleAr] = React.useState(start.metaTitleAr);
+  const [metaDescEn, setMetaDescEn] = React.useState(start.metaDescEn);
+  const [metaDescAr, setMetaDescAr] = React.useState(start.metaDescAr);
+  const [kwEn, setKwEn] = React.useState<string[]>(start.kwEn);
+  const [kwAr, setKwAr] = React.useState<string[]>(start.kwAr);
   const [kwEnInput, setKwEnInput] = React.useState("");
   const [kwArInput, setKwArInput] = React.useState("");
-  const [faqs, setFaqs] = React.useState<{ q: string; a: string }[]>(
-    (initial?.faqs ?? []).map((f) => ({ q: f.questionEn ?? "", a: f.answerEn ?? "" })),
-  );
+  const [faqs, setFaqs] = React.useState<{ q: string; a: string }[]>(start.faqs);
   const [submitting, setSubmitting] = React.useState(false);
 
   const onNameEn = (v: string) => {
     setNameEn(v);
     if (!slugEdited) setSlug(slugify(v));
+  };
+
+  // The fields are controlled by React state, so the browser's own form reset
+  // cannot touch them: put every field back by hand.
+  const reset = () => {
+    const s = startingValues(initial);
+    setNameEn(s.nameEn);
+    setNameAr(s.nameAr);
+    setSlug(s.slug);
+    setSlugEdited(Boolean(initial?.slug));
+    setIcon(s.icon);
+    setHeadlineEn(s.headlineEn);
+    setHeadlineAr(s.headlineAr);
+    setDescEn(s.descEn);
+    setDescAr(s.descAr);
+    setMetaTitleEn(s.metaTitleEn);
+    setMetaTitleAr(s.metaTitleAr);
+    setMetaDescEn(s.metaDescEn);
+    setMetaDescAr(s.metaDescAr);
+    setKwEn(s.kwEn);
+    setKwAr(s.kwAr);
+    setKwEnInput("");
+    setKwArInput("");
+    setFaqs(s.faqs);
+    onReset?.();
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -108,13 +153,16 @@ export function TaxonomyForm({ initial, isEdit, lead, strict = false, save }: Ta
       nameEn: nameEn.trim(),
       nameAr: nameAr.trim(),
       slug: slug.trim(),
-      ...(icon.trim() ? { icon: icon.trim() } : {}),
-      ...(headlineEn.trim() ? { headlineEn: headlineEn.trim() } : {}),
-      ...(headlineAr.trim() ? { headlineAr: headlineAr.trim() } : {}),
+      // When editing, an emptied field must still be sent (as "" / {} / []), or the
+      // server keeps the old value. A new record just leaves empty fields out.
+      ...(icon.trim() || isEdit ? { icon: icon.trim() } : {}),
+      ...(headlineEn.trim() || isEdit ? { headlineEn: headlineEn.trim() } : {}),
+      ...(headlineAr.trim() || isEdit ? { headlineAr: headlineAr.trim() } : {}),
+      // The server requires both descriptions when present, so an empty one is never sent.
       ...(descEn.trim() ? { descriptionEn: descEn.trim() } : {}),
       ...(descAr.trim() ? { descriptionAr: descAr.trim() } : {}),
-      ...(Object.keys(seo).length ? { seo } : {}),
-      ...(cleanFaqs.length ? { faqs: cleanFaqs } : {}),
+      ...(Object.keys(seo).length || isEdit ? { seo } : {}),
+      ...(cleanFaqs.length || isEdit ? { faqs: cleanFaqs } : {}),
       isActive: true,
     };
 
@@ -357,7 +405,7 @@ export function TaxonomyForm({ initial, isEdit, lead, strict = false, save }: Ta
       </div>
 
       <div className="flex items-center justify-end gap-3">
-        <Button type="reset" variant="outline" disabled={submitting}>
+        <Button type="button" variant="outline" disabled={submitting} onClick={reset}>
           {t("catReset")}
         </Button>
         <Button type="submit" disabled={submitting} className="gap-1.5">

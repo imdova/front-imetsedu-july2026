@@ -188,56 +188,12 @@ const leads: ExamLead[] = [
 ];
 
 let pageSeq = pages.length;
-const leadSeq = leads.length;
 
 const withCtr = (r: Row): MarketingLandingPage => ({
   ...r,
   ctr: ctrOf(r.clicks, r.views),
   registrations: leads.filter((l) => l.path === r.path).length,
 });
-
-/* ── Landing pages ── */
-export async function getLandingPages(
-  params: ListLandingParams = {},
-): Promise<MarketingLandingPage[]> {
-  let rows = [...pages];
-  const q = params.search?.trim().toLowerCase();
-  if (q) {
-    rows = rows.filter((r) =>
-      [r.name, r.path, r.campaign, r.audience].some((v) => v.toLowerCase().includes(q)),
-    );
-  }
-  if (params.status && params.status !== "all") {
-    rows = rows.filter((r) => r.status === params.status);
-  }
-  switch (params.sort) {
-    case "views": rows.sort((a, b) => b.views - a.views); break;
-    case "clicks": rows.sort((a, b) => b.clicks - a.clicks); break;
-    case "ctr": rows.sort((a, b) => ctrOf(b.clicks, b.views) - ctrOf(a.clicks, a.views)); break;
-    default: rows.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
-  }
-  return respond(rows.map(withCtr));
-}
-
-export async function getLandingStats(): Promise<LandingStats> {
-  const total = pages.length;
-  const published = pages.filter((p) => p.status === "published").length;
-  const views = pages.reduce((s, p) => s + p.views, 0);
-  const clicks = pages.reduce((s, p) => s + p.clicks, 0);
-  return respond({
-    total,
-    published,
-    drafts: total - published,
-    views,
-    clicks,
-    ctr: ctrOf(clicks, views),
-  });
-}
-
-export async function getLandingPage(id: string): Promise<MarketingLandingPage | null> {
-  const r = pages.find((p) => p.id === id);
-  return respond(r ? withCtr(r) : null);
-}
 
 export async function createLandingPage(input: LandingPageInput): Promise<MarketingLandingPage> {
   const row: Row = {
@@ -276,11 +232,6 @@ export async function trackLanding(path: string, type: "view" | "click"): Promis
   if (type === "view") row.views += 1;
   else row.clicks += 1;
   return respond(true);
-}
-
-/* ── Registrations (leads) ── */
-export async function getRegistrationsByPath(path: string): Promise<ExamLead[]> {
-  return respond(leads.filter((l) => l.path === path));
 }
 
 export interface ExamLeadStats {

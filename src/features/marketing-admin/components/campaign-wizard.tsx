@@ -539,9 +539,9 @@ function ReviewStep(p: {
       </ReviewCard>
 
       <ReviewCard title="Recipients" onEdit={() => p.onEditStep(0)} icon={Users}>
-        <Row k="Total reach" v={<span className="font-semibold">{(p.totalReach ?? 0).toLocaleString()}</span>} />
+        <Row k="Total reach" v={<span className="font-semibold">{(p.totalReach ?? 0).toLocaleString("en-US")}</span>} />
         <Row k="Audiences" v={sourceLabels.length ? sourceLabels.join(", ") : "—"} />
-        <Row k="Manual / imported" v={p.manual.length ? `${p.manual.length.toLocaleString()} added` : "—"} />
+        <Row k="Manual / imported" v={p.manual.length ? `${p.manual.length.toLocaleString("en-US")} added` : "—"} />
       </ReviewCard>
 
       <div className="rounded-xl border border-border/70 bg-muted/30 p-4 text-sm text-muted-foreground">
@@ -569,7 +569,7 @@ function InsightsRail({
     <div className="space-y-4 lg:sticky lg:top-4 lg:self-start">
       <KpiCard
         label="Total reach"
-        value={previewing ? "…" : (totalReach ?? 0).toLocaleString()}
+        value={previewing ? "…" : (totalReach ?? 0).toLocaleString("en-US")}
         icon={Users}
         intent="primary"
         helperText="Unique recipients after de-duplication"
@@ -586,12 +586,12 @@ function InsightsRail({
             {preview.breakdown.map((b) => (
               <div key={b.key} className="flex items-center justify-between text-sm">
                 <span className="truncate text-muted-foreground">{b.label}</span>
-                <span className="tabular-nums font-medium">{b.count.toLocaleString()}</span>
+                <span className="tabular-nums font-medium">{b.count.toLocaleString("en-US")}</span>
               </div>
             ))}
             <div className="mt-1 flex items-center justify-between border-t border-border/60 pt-2 text-sm">
               <span className="font-medium">Unique total</span>
-              <span className="tabular-nums font-semibold">{preview.total.toLocaleString()}</span>
+              <span className="tabular-nums font-semibold">{preview.total.toLocaleString("en-US")}</span>
             </div>
           </CardContent>
         </Card>

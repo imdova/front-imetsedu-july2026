@@ -76,20 +76,6 @@ export interface SeoOverview {
   issues: SeoIssue[];
 }
 
-let settings: SeoSettings = {
-  siteName: "IMETS Medical School",
-  titleTemplate: "%s | IMETS",
-  defaultTitle: "IMETS Medical School — Professional Diplomas & Courses",
-  defaultDescription: "Accredited professional diplomas, certificates and live courses in business, finance and management.",
-  defaultOgImage: "https://main-api.imetsedu.com/og/default.png",
-  twitterHandle: "@imetsedu",
-  canonicalBaseUrl: "https://imetsedu.com",
-  keywords: ["business diploma", "professional certificate", "finance courses", "Cairo"],
-  indexable: true,
-  robotsTxt: "User-agent: *\nAllow: /\nSitemap: https://imetsedu.com/sitemap.xml",
-  sitemapEnabled: true,
-};
-
 const pages: SeoPage[] = [
   {
     id: "sp_1", path: "/", title: "IMETS — Professional Diplomas & Courses",
@@ -131,31 +117,6 @@ const schemas: SeoSchema[] = [
 let pageSeq = pages.length;
 let rdSeq = redirects.length;
 let scSeq = schemas.length;
-
-/* ── Settings ── */
-export const getSeoSettings = () => respond(clone(settings));
-export async function updateSeoSettings(patch: Partial<SeoSettings>): Promise<SeoSettings> {
-  settings = { ...settings, ...patch };
-  return respond(clone(settings));
-}
-
-/* ── Overview ── */
-export async function getSeoOverview(): Promise<SeoOverview> {
-  const issues: SeoIssue[] = [];
-  if (!settings.titleTemplate) issues.push({ id: "i_tpl", label: "No global title template set", severity: "medium" });
-  if (!settings.sitemapEnabled) issues.push({ id: "i_sitemap", label: "Sitemap generation is disabled", severity: "high" });
-  if (!settings.indexable) issues.push({ id: "i_robots", label: "Site is set to noindex (not crawlable)", severity: "high" });
-  const dupTitles = pages.length - new Set(pages.map((p) => p.title)).size;
-  if (dupTitles > 0) issues.push({ id: "i_dup", label: `${dupTitles} duplicate meta title(s)`, severity: "medium" });
-  if (redirects.some((r) => r.from === r.to)) issues.push({ id: "i_redir", label: "A redirect points to itself", severity: "high" });
-  return respond({
-    avgPageScore: 82,
-    pageOverrides: pages.length,
-    redirects: redirects.length,
-    noindexPages: pages.filter((p) => p.noindex).length,
-    issues,
-  });
-}
 
 /* ── Page overrides ── */
 export const listPages = () => respond([...pages]);

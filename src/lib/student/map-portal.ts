@@ -2,11 +2,7 @@
  * Maps backend `/student-portal/*` responses to the bespoke student-portal UI
  * shapes. Pure + client-safe.
  */
-import type {
-  EnrolledCourse, Module, Lesson, ScheduleEvent, EventKind, Certificate,
-  Notification, NotificationType, StudentAssignment, StudentAssignmentStatus,
-  AssignmentSubmission, InstallmentLine, TranscriptRow, Grade,
-} from "@/lib/db/student";
+import type { EnrolledCourse, Module, Lesson, ScheduleEvent, EventKind, Certificate, Notification, NotificationType, StudentAssignment, StudentAssignmentStatus, AssignmentSubmission, TranscriptRow, Grade } from "@/lib/db/student";
 
 const FALLBACK_THUMB = "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400&h=240&fit=crop";
 
@@ -319,17 +315,6 @@ export function mapStudentAssignment(raw: RawAssignment): StudentAssignment {
   };
 }
 
-/* ── Installments / Transcript / Grades ── */
-export function mapInstallment(raw: RawInstallment, i: number): InstallmentLine {
-  const s = String(raw?.status ?? "").toUpperCase();
-  return {
-    index: raw?.index ?? i + 1,
-    amount: raw?.amount ?? 0,
-    currency: "EGP",
-    dueDate: raw?.paidDate ?? fmtDate(raw?.dueDate),
-    status: s === "PAID" ? "PAID" : s === "DUE" ? "DUE" : "SCHEDULED",
-  };
-}
 export function mapTranscriptRow(raw: RawTranscript): TranscriptRow {
   const avg = raw?.avgQuizScore ?? raw?.progress ?? 0;
   return {

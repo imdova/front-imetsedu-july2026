@@ -1,5 +1,5 @@
 /** Maps backend notifications (`GET /notifications`) to the UI `AdminNotif`. */
-import type { AdminNotif, NotifCategory, NotifStats } from "@/lib/db/notifications-admin";
+import type { AdminNotif, NotifCategory } from "@/lib/db/notifications-admin";
 
 /** Raw backend notification doc (`GET /notifications`). */
 export interface RawNotification {
@@ -67,12 +67,3 @@ export function mapNotification(raw: RawNotification): AdminNotif {
   };
 }
 
-export function computeNotifStats(rows: AdminNotif[], unreadCount?: number): NotifStats {
-  const active = rows.filter((n) => !n.archived);
-  return {
-    total: active.length,
-    unread: typeof unreadCount === "number" ? unreadCount : active.filter((n) => !n.read).length,
-    urgent: active.filter((n) => n.urgent).length,
-    archived: rows.filter((n) => n.archived).length,
-  };
-}

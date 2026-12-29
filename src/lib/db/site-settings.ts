@@ -13,7 +13,6 @@ import {
   saveGeneralSettings,
 } from "@integration/services/general-settings/general-settings.service";
 import type { GeneralSettings, GeneralSettingsBranding } from "@integration/services/general-settings/types";
-import { respond } from "./delay";
 
 export type IntegrationStatus = "connected" | "not_configured";
 export type IntegrationGroup = "marketing" | "operations" | "optimization";
@@ -117,32 +116,6 @@ export function themeToBranding(t: BrandingTheme): GeneralSettingsBranding {
   };
 }
 
-/* ───────────────────────── Integrations catalogue ────────────────────────── */
-// The provider grid the console renders. `status` is overridden at fetch time
-// from the live settings document via `connectedFromSettings()`.
-const INTEGRATIONS_CATALOGUE: Integration[] = [
-  { id: "int_fbpixel", name: "Facebook Pixel", description: "Track conversion and optimize ad performance.", group: "marketing", icon: "Share2", accent: "#3b82f6", status: "not_configured" },
-  { id: "int_ga", name: "Google Analytics", description: "In-depth website traffic and user behavior data.", group: "marketing", icon: "BarChart3", accent: "#ef4444", status: "not_configured" },
-  { id: "int_webmaster", name: "Webmaster Tools", description: "Monitor and maintain your site's presence in search results.", group: "marketing", icon: "Search", accent: "#ef4444", status: "not_configured" },
-  { id: "int_zoom", name: "Zoom Classes", description: "Schedule and manage live interactive sessions.", group: "operations", icon: "Video", accent: "#3b82f6", status: "not_configured" },
-  { id: "int_vdocipher", name: "VdoCipher", description: "High-security DRM video hosting for courses.", group: "operations", icon: "Lock", accent: "#f59e0b", status: "not_configured" },
-  { id: "int_whatsapp", name: "WhatsApp API", description: "Automated notifications and student messaging.", group: "operations", icon: "MessageCircle", accent: "#22c55e", status: "not_configured" },
-  { id: "int_seo", name: "Advanced SEO Tools", description: "Improve search visibility and rankings.", group: "optimization", icon: "Search", accent: "#a855f7", status: "not_configured" },
-];
-
-/** Derive connected status from which provider keys exist in the settings bag. */
-function connectedFromSettings(s: GeneralSettings | null): Set<string> {
-  const on = new Set<string>();
-  if (!s) return on;
-  const bag = s as Record<string, unknown>;
-  if (bag.vdocipher && (s.vdocipher?.apiSecret || s.vdocipher?.folderId)) on.add("int_vdocipher");
-  if (bag.whatsapp) on.add("int_whatsapp");
-  if (bag.zoom) on.add("int_zoom");
-  if (bag.facebookPixel || bag.fbPixel) on.add("int_fbpixel");
-  if (bag.googleAnalytics || bag.ga) on.add("int_ga");
-  return on;
-}
-
 let cachedSettings: GeneralSettings | null = null;
 
 /** Load (and cache for this request) the single general-settings document. */
@@ -187,15 +160,6 @@ export async function getTheme(): Promise<BrandingTheme> {
   return { ...mapTheme(s?.branding), favicon: s?.site?.favicon };
 }
 
-export async function getIntegrations(): Promise<Integration[]> {
-  const s = cachedSettings ?? (await loadSettings());
-  const on = connectedFromSettings(s);
-  return INTEGRATIONS_CATALOGUE.map((i) => ({
-    ...i,
-    status: on.has(i.id) ? "connected" : i.status,
-  }));
-}
-
 /** Persist branding theme back to the `/general-settings` document.
  * Also saves favicon → site.favicon since it lives outside the branding block. */
 export async function saveTheme(theme: BrandingTheme): Promise<GeneralSettings> {
@@ -216,5 +180,3 @@ export async function saveTheme(theme: BrandingTheme): Promise<GeneralSettings> 
   return res.data;
 }
 
-// Kept for parity with the previous local module signature (unused fallback).
-export const _DEFAULT_INTEGRATIONS = () => respond(INTEGRATIONS_CATALOGUE);

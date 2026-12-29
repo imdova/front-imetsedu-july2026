@@ -51,12 +51,6 @@ export async function updateSettings(patch: Partial<db.SeoSettings>): Promise<Re
   return res.ok ? ok(res.data as db.SeoSettings) : res;
 }
 
-/* ── Page overrides (LIVE) ── */
-export async function fetchPages(): Promise<Result<db.SeoPage[]>> {
-  const res = await svc.listPages();
-  return res.ok ? ok(res.data.map(mapPage)) : res;
-}
-
 /* ── Public pages directory ── */
 export type SeoPublicPage = svc.SeoPublicPageDto;
 export interface SeoPublicPageDetail {

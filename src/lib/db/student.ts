@@ -216,14 +216,6 @@ const dashboard = {
   recentGrades: grades.filter((g) => g.status === "graded").slice(0, 3),
 };
 
-export const getEnrolledCourses = () => respond(enrolled);
-export const getEnrolledCourse = async (slug: string) => {
-  await delay(200);
-  const found = enrolled.find((c) => c.slug === slug);
-  return found ? clone(found) : null;
-};
-export const getSchedule = () => respond(schedule);
-export const getGrades = () => respond(grades);
 export const getCertificates = () => respond(certificates);
 export const getQuiz = () => respond(quiz);
 export const getStudentDashboard = () => respond(dashboard);
@@ -275,12 +267,6 @@ const studentAssignments: StudentAssignment[] = [
   { id: "sa4", title: "Assignment 1: OD Proposal", course: "Strategic Human Resources", dueDate: "in 9 days", status: "pending", grade: undefined, maxGrade: 100, description: "Write an organizational-development proposal addressing the case study's culture and retention challenges." },
 ];
 
-const installmentPlan: InstallmentLine[] = [
-  { index: 1, amount: 3300, currency: "EGP", dueDate: "Paid · 1 Mar 2026", status: "PAID" },
-  { index: 2, amount: 3300, currency: "EGP", dueDate: "Due · 1 Apr 2026", status: "DUE" },
-  { index: 3, amount: 3300, currency: "EGP", dueDate: "1 May 2026", status: "SCHEDULED" },
-];
-
 const favorites = enrolled.slice(0, 3);
 
 function buildTranscript(): TranscriptRow[] {
@@ -297,12 +283,6 @@ function buildTranscript(): TranscriptRow[] {
 }
 
 export const getStudentAssignments = () => respond(studentAssignments);
-export const getStudentAssignment = async (id: string) => {
-  await delay(200);
-  const a = studentAssignments.find((x) => x.id === id);
-  return a ? clone(a) : null;
-};
-export const getInstallments = () => respond(installmentPlan);
 export const getFavorites = () => respond(favorites);
 export const getTranscript = () => respond(buildTranscript());
 

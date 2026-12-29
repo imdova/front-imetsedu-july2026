@@ -190,36 +190,8 @@ export const addLmsModule = async (
   const m = res.data as { _id?: string; id?: string; title?: string };
   return ok({ id: m._id ?? m.id ?? "", title: m.title ?? title, items: [] });
 };
-export const updateLmsModuleTitle = (courseId: string, moduleId: string, title: string) =>
-  lmsCoursesSvc.updateLmsModule(courseId, moduleId, { title });
 export const deleteLmsModule = (courseId: string, moduleId: string) =>
   lmsCoursesSvc.deleteLmsModule(courseId, moduleId);
-
-type LessonInput = {
-  title?: string;
-  type?: "lesson" | "quiz";
-  contentType?: "youtube_url" | "vdocipher_embed";
-  contentUrl?: string;
-};
-
-export const addLmsLesson = async (
-  courseId: string,
-  moduleId: string,
-  input: LessonInput & { title: string },
-): Promise<Result<{ id: string; title: string; type: string }>> => {
-  const res = await lmsCoursesSvc.addLmsModuleItem(courseId, moduleId, input as never);
-  if (!res.ok) return res;
-  const it = res.data as { _id?: string; id?: string; title?: string; type?: string };
-  return ok({ id: it._id ?? it.id ?? "", title: it.title ?? input.title, type: it.type ?? String(input.type) });
-};
-export const updateLmsLesson = (
-  courseId: string,
-  moduleId: string,
-  itemId: string,
-  input: LessonInput,
-) => lmsCoursesSvc.updateLmsModuleItem(courseId, moduleId, itemId, input as never);
-export const deleteLmsLesson = (courseId: string, moduleId: string, itemId: string) =>
-  lmsCoursesSvc.deleteLmsModuleItem(courseId, moduleId, itemId);
 
 export const assignLmsStudent = (courseId: string, studentId: string) =>
   lmsCoursesSvc.assignStudentToLmsCourse(courseId, studentId);

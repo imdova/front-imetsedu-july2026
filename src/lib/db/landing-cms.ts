@@ -91,10 +91,6 @@ const messages: ContactMessage[] = [
 
 let tsSeq = testimonials.length, spSeq = sponsors.length, inSeq = insights.length;
 
-const sortByOrder = <T extends { order: number }>(rows: T[]) => [...rows].sort((a, b) => a.order - b.order);
-
-/* ── Testimonials ── */
-export const getTestimonials = () => respond(sortByOrder(testimonials));
 export async function createTestimonial(input: TestimonialInput): Promise<LandingTestimonial> {
   const row = { ...input, id: `ts_${++tsSeq}` };
   testimonials.push(row); return respond(row);
@@ -110,8 +106,6 @@ export async function deleteTestimonial(id: string): Promise<boolean> {
   testimonials.splice(i, 1); return respond(true);
 }
 
-/* ── Sponsors & partners ── */
-export const getSponsors = () => respond(sortByOrder(sponsors));
 export async function createSponsor(input: SponsorInput): Promise<LandingSponsor> {
   const row = { ...input, id: `sp_${++spSeq}` };
   sponsors.push(row); return respond(row);
@@ -127,8 +121,6 @@ export async function deleteSponsor(id: string): Promise<boolean> {
   sponsors.splice(i, 1); return respond(true);
 }
 
-/* ── Insights ── */
-export const getInsights = () => respond(sortByOrder(insights));
 export async function createInsight(input: InsightInput): Promise<LandingInsight> {
   const row = { ...input, id: `in_${++inSeq}` };
   insights.push(row); return respond(row);
@@ -144,26 +136,12 @@ export async function deleteInsight(id: string): Promise<boolean> {
   insights.splice(i, 1); return respond(true);
 }
 
-/* ── Newsletter subscribers (read + delete) ── */
-export async function getSubscribers(search?: string): Promise<NewsletterSubscriber[]> {
-  let rows = [...subscribers].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
-  const q = search?.trim().toLowerCase();
-  if (q) rows = rows.filter((s) => s.email.toLowerCase().includes(q) || s.tags.some((t) => t.toLowerCase().includes(q)));
-  return respond(rows);
-}
 export async function deleteSubscriber(id: string): Promise<boolean> {
   const i = subscribers.findIndex((s) => s.id === id);
   if (i === -1) return respond(false);
   subscribers.splice(i, 1); return respond(true);
 }
 
-/* ── Contact messages (read + delete) ── */
-export async function getContactMessages(search?: string): Promise<ContactMessage[]> {
-  let rows = [...messages].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
-  const q = search?.trim().toLowerCase();
-  if (q) rows = rows.filter((m) => [m.name, m.email, m.message].some((v) => v.toLowerCase().includes(q)));
-  return respond(rows);
-}
 export async function deleteContactMessage(id: string): Promise<boolean> {
   const i = messages.findIndex((m) => m.id === id);
   if (i === -1) return respond(false);

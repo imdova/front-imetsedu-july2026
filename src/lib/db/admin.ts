@@ -79,18 +79,6 @@ const groups: Group[] = Array.from({ length: 8 }, (_, i) => ({
 }));
 
 const STUDENT_NAMES = ["Ahmed Al-Otaibi", "Layla Habib", "Omar Mansour", "Fatima Saleh", "Yousef Rashad", "Mariam Awad", "Khalid Hassan", "Nour Fathy", "Hassan Adel", "Sara Salim"];
-const registrations: Registration[] = Array.from({ length: 12 }, (_, i) => {
-  const fee = [9900, 8400, 6200, 12000][i % 4];
-  const status = (["active", "completed", "dropped"] as const)[i % 3];
-  return {
-    id: `reg_${i}`, student: STUDENT_NAMES[i % STUDENT_NAMES.length],
-    course: ["Advanced Financial Modeling", "Digital Marketing Strategy", "PMP Certification Prep", "Strategic HR"][i % 4],
-    group: groups[i % groups.length].title, totalFee: fee,
-    paid: status === "completed" ? fee : status === "dropped" ? Math.round(fee / 3) : Math.round(fee / 2),
-    progress: status === "completed" ? 100 : status === "dropped" ? 15 : 40 + (i % 5) * 10,
-    status, registeredAt: `${(i % 20) + 1} days ago`,
-  };
-});
 
 let certificates: AdminCertificate[] = Array.from({ length: 9 }, (_, i) => ({
   id: `crt_${i}`, code: `IMETS-2026-${(1000 + i * 37).toString(36).toUpperCase().slice(0, 6)}`,
@@ -155,10 +143,8 @@ export const getInstructors = () => respond(instructors);
 export const getCategories = () => respond(categories);
 export const getTags = () => respond(tags);
 export const getGroups = () => respond(groups);
-export const getRegistrations = () => respond(registrations);
 export const getCertificates = () => respond(certificates);
 export const getUsers = () => respond(users);
-export const getInvitations = () => respond(invitations);
 export const getRoles = () => respond(roles);
 export const getDepartments = () => respond(departments);
 export const getQuizzes = () => respond(quizzes);
@@ -353,31 +339,6 @@ const students: AdminStudent[] = [
 
 export const getStudents = () => respond(students);
 
-export async function getStudentById(id: string): Promise<AdminStudentDetail | null> {
-  await delay(200);
-  const s = students.find((x) => x.id === id);
-  if (!s) return null;
-  const detail: AdminStudentDetail = {
-    ...s,
-    courses: ([
-      { title: "Financial Modeling Masterclass", progress: 82, status: "inprogress" },
-      { title: "Corporate Finance Foundations", progress: 100, status: "completed" },
-      { title: "Investment Analysis & Valuation", progress: 35, status: "inprogress" },
-    ] as AdminStudentCourse[]).slice(0, Math.max(1, Math.min(3, s.enrolled))),
-    payments: [
-      { id: "pay_a", amount: 4800, date: "2026-05-12", status: "completed" },
-      { id: "pay_b", amount: 4800, date: "2026-04-12", status: "completed" },
-      { id: "pay_c", amount: 4800, date: "2026-06-12", status: "pending" },
-    ],
-    certificates: [{ code: "IMETS-2026-CF0231", course: "Corporate Finance Foundations", issuedAt: "2026-03-01" }],
-    // The mock store has no LMS or lead data; the live DAL fills these.
-    leadId: "",
-    groups: [],
-    lmsCourses: [],
-  };
-  return clone(detail);
-}
-
 export type TransactionType = "payment" | "refund" | "payout";
 export type TransactionStatus = "completed" | "pending" | "failed";
 export interface Transaction {
@@ -392,15 +353,6 @@ export interface Transaction {
   date: string;
 }
 
-const transactions: Transaction[] = [
-  { id: "txn_1", reference: "TXN-90231", party: "Yara Mahmoud", detail: "Financial Modeling Masterclass", amount: 4800, method: "Visa •• 4471", type: "payment", status: "completed", date: "2026-06-12" },
-  { id: "txn_2", reference: "TXN-90232", party: "Hassan Ali", detail: "Corporate Finance Foundations", amount: 3800, method: "Mada •• 8820", type: "payment", status: "completed", date: "2026-06-11" },
-  { id: "txn_3", reference: "TXN-90233", party: "Omar Khaled", detail: "Refund — withdrawal", amount: -2400, method: "Bank transfer", type: "refund", status: "pending", date: "2026-06-10" },
-  { id: "txn_4", reference: "TXN-90234", party: "Dr. Karim El-Sayed", detail: "Instructor payout — May", amount: -78600, method: "Bank transfer", type: "payout", status: "completed", date: "2026-06-01" },
-  { id: "txn_5", reference: "TXN-90235", party: "Salma Adel", detail: "Budgeting for Startups", amount: 2400, method: "Visa •• 1190", type: "payment", status: "failed", date: "2026-06-09" },
-  { id: "txn_6", reference: "TXN-90236", party: "Mariam Fawzy", detail: "Investment Analysis & Valuation", amount: 5200, method: "Mastercard •• 2235", type: "payment", status: "completed", date: "2026-06-08" },
-];
-
 export type PayoutStatus = "paid" | "pending" | "processing";
 export interface InstructorPayout {
   id: string;
@@ -412,16 +364,6 @@ export interface InstructorPayout {
   status: PayoutStatus;
   date: string;
 }
-
-const payouts: InstructorPayout[] = [
-  { id: "pyt_1", instructor: "Dr. Karim El-Sayed", period: "May 2026", courses: 4, amount: 78600, method: "Bank transfer", status: "paid", date: "2026-06-01" },
-  { id: "pyt_2", instructor: "Mona Rashad", period: "May 2026", courses: 3, amount: 52400, method: "Bank transfer", status: "paid", date: "2026-06-01" },
-  { id: "pyt_3", instructor: "Tarek Mansour", period: "May 2026", courses: 2, amount: 34900, method: "Bank transfer", status: "processing", date: "2026-06-14" },
-  { id: "pyt_4", instructor: "Dr. Layla Hassan", period: "May 2026", courses: 2, amount: 41200, method: "Bank transfer", status: "pending", date: "2026-07-01" },
-];
-
-export const getTransactions = () => respond(transactions);
-export const getPayouts = () => respond(payouts);
 
 export type AdminEventType = "webinar" | "workshop" | "orientation";
 export type AdminEventStatus = "scheduled" | "live" | "completed" | "cancelled";
@@ -436,16 +378,6 @@ export interface AdminEvent {
   capacity: number;
   status: AdminEventStatus;
 }
-
-const events: AdminEvent[] = [
-  { id: "aev_1", title: "Financial Modeling — Live Q&A", type: "webinar", host: "Dr. Karim El-Sayed", date: "2026-06-18", time: "18:00", registered: 86, capacity: 120, status: "scheduled" },
-  { id: "aev_2", title: "New Cohort Orientation — June", type: "orientation", host: "Admissions Team", date: "2026-06-20", time: "12:00", registered: 240, capacity: 300, status: "scheduled" },
-  { id: "aev_3", title: "Advanced Excel Workshop", type: "workshop", host: "Omar Fathy", date: "2026-06-28", time: "17:00", registered: 38, capacity: 40, status: "scheduled" },
-  { id: "aev_4", title: "Intro to Investment Analysis", type: "webinar", host: "Tarek Mansour", date: "2026-06-05", time: "19:00", registered: 210, capacity: 250, status: "completed" },
-  { id: "aev_5", title: "Branding Bootcamp", type: "workshop", host: "Mona Rashad", date: "2026-05-22", time: "16:00", registered: 64, capacity: 60, status: "cancelled" },
-];
-
-export const getEvents = () => respond(events);
 
 export type NotificationChannel = "email" | "sms" | "whatsapp" | "in_app";
 export type BroadcastStatus = "sent" | "scheduled" | "draft";
@@ -480,16 +412,6 @@ export interface WhatsappTemplate {
   status: TemplateStatus;
 }
 
-const whatsappTemplates: WhatsappTemplate[] = [
-  { id: "wt_1", name: "enrolment_confirmation", category: "transactional", language: "en", body: "Hi {{1}}, your enrolment in {{2}} is confirmed. Your cohort starts {{3}}.", status: "approved" },
-  { id: "wt_2", name: "installment_reminder", category: "reminder", language: "en", body: "Hi {{1}}, a payment of {{2}} for {{3}} is due on {{4}}. Pay now: {{5}}", status: "approved" },
-  { id: "wt_3", name: "enrolment_confirmation_ar", category: "transactional", language: "ar", body: "مرحبًا {{1}}، تم تأكيد تسجيلك في {{2}}. تبدأ دفعتك في {{3}}.", status: "approved" },
-  { id: "wt_4", name: "welcome_offer", category: "marketing", language: "en", body: "Welcome {{1}}! Enjoy 15% off your first program at IMETS. Code: {{2}}", status: "pending" },
-  { id: "wt_5", name: "abandoned_checkout", category: "marketing", language: "en", body: "Still thinking about {{1}}, {{2}}? Your seat is held for 24h.", status: "rejected" },
-];
-
-export const getWhatsappTemplates = () => respond(whatsappTemplates);
-
 export interface LmsCourseContent {
   id: string;
   course: string;
@@ -500,15 +422,6 @@ export interface LmsCourseContent {
   published: boolean;
   updatedAt: string;
 }
-
-const lmsContent: LmsCourseContent[] = [
-  { id: "lms_1", course: "Financial Modeling Masterclass", modules: 8, lessons: 64, quizzes: 8, resources: 32, published: true, updatedAt: "2026-06-10" },
-  { id: "lms_2", course: "Corporate Finance Foundations", modules: 6, lessons: 48, quizzes: 6, resources: 24, published: true, updatedAt: "2026-06-04" },
-  { id: "lms_3", course: "Investment Analysis & Valuation", modules: 7, lessons: 52, quizzes: 7, resources: 28, published: true, updatedAt: "2026-05-29" },
-  { id: "lms_4", course: "Budgeting for Startups", modules: 4, lessons: 26, quizzes: 4, resources: 14, published: false, updatedAt: "2026-06-12" },
-];
-
-export const getLmsContent = () => respond(lmsContent);
 
 export interface InstructorCourseRow { title: string; students: number; rating: number; status: "published" | "draft" }
 export interface InstructorDetail extends Instructor {

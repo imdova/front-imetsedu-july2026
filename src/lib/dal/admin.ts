@@ -3,11 +3,9 @@
  * certificates, people (users/roles/departments/invitations) and assessment.
  */
 import { ok, fail, toMessage, api, type Result } from "@integration/lib/api-client";
-import * as coursesSvc from "@integration/services/courses";
 import * as certificatesSvc from "@integration/services/certificates";
 import * as studentsSvc from "@integration/services/students";
 import * as db from "@/lib/db/admin";
-import { mapRegistration, type RawRegistration } from "@/lib/courses/map-registration";
 import { mapInstructor, mapAdminCertificate, type RawInstructor, type RawCertificate } from "@/lib/admin/map-misc";
 
 const toArr = <T>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : ((x as { data?: T[] })?.data ?? []));
@@ -34,17 +32,6 @@ export const fetchCategories = () => wrap(db.getCategories, "Failed to load cate
 export const fetchTags = () => wrap(db.getTags, "Failed to load tags");
 export const fetchGroups = () => wrap(db.getGroups, "Failed to load groups");
 
-/** LIVE: course registrations from GET /courses/registrations, mapped. */
-export const fetchRegistrations = async (): Promise<Result<db.Registration[]>> => {
-  const res = await coursesSvc.listCourseRegistrations({ limit: 200 });
-  if (!res.ok) return res;
-  try {
-    const rows: RawRegistration[] = (res.data as { data?: RawRegistration[] })?.data ?? [];
-    return ok(rows.map(mapRegistration));
-  } catch (err) {
-    return fail(toMessage(err, "Failed to load registrations"));
-  }
-};
 /** LIVE: certificates from GET /certificates. */
 export const fetchCertificates = async (): Promise<Result<db.AdminCertificate[]>> => {
   const res = await certificatesSvc.listCertificates({ limit: 200 });
@@ -56,9 +43,6 @@ export const fetchCertificates = async (): Promise<Result<db.AdminCertificate[]>
   }
 };
 export const fetchUsers = () => wrap(db.getUsers, "Failed to load users");
-export const fetchInvitations = () => wrap(db.getInvitations, "Failed to load invitations");
-export const fetchRoles = () => wrap(db.getRoles, "Failed to load roles");
-export const fetchDepartments = () => wrap(db.getDepartments, "Failed to load departments");
 export const fetchQuizzes = () => wrap(db.getQuizzes, "Failed to load quizzes");
 export const fetchAssignments = () => wrap(db.getAssignments, "Failed to load assignments");
 export const fetchAssignment = (id: string) => wrap(() => db.getAssignmentById(id), "Failed to load assignment");
@@ -184,10 +168,7 @@ export const fetchTransactions = (): Promise<Result<db.Transaction[]>> => Promis
 export const fetchPayouts = (): Promise<Result<db.InstructorPayout[]>> => Promise.resolve(ok([]));
 export const fetchEvents = (): Promise<Result<db.AdminEvent[]>> => Promise.resolve(ok([]));
 export const fetchBroadcasts = () => wrap(db.getBroadcasts, "Failed to load notifications");
-export const fetchWhatsappTemplates = (): Promise<Result<db.WhatsappTemplate[]>> => Promise.resolve(ok([]));
-export const fetchLmsContent = () => wrap(db.getLmsContent, "Failed to load LMS content");
 export const fetchInstructor = (id: string) => wrap(() => db.getInstructorById(id), "Failed to load instructor");
-export const fetchUser = (id: string) => wrap(() => db.getUserById(id), "Failed to load user");
 
 export const createInstructor = (i: Parameters<typeof db.createInstructor>[0]) => wrap(() => db.createInstructor(i), "Failed to create instructor");
 export const createCategory = (i: Parameters<typeof db.createCategory>[0]) => wrap(() => db.createCategory(i), "Failed to create category");

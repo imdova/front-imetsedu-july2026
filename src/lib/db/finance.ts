@@ -181,17 +181,6 @@ export interface FinanceStats {
   refunded: number;
 }
 
-export async function getFinanceStats(): Promise<FinanceStats> {
-  await delay();
-  const snap = clone(invoices);
-  return {
-    collected: snap.reduce((s, i) => s + i.paid, 0),
-    outstanding: snap.reduce((s, i) => s + (i.amount - i.paid), 0),
-    overdue: snap.filter((i) => i.status === "overdue").reduce((s, i) => s + (i.amount - i.paid), 0),
-    refunded: clone(refunds).filter((r) => r.status === "processed").reduce((s, r) => s + r.amount, 0),
-  };
-}
-
 export const getInvoices = () => respond(invoices);
 export const getPayments = () => respond(payments);
 export const getRefunds = () => respond(refunds);

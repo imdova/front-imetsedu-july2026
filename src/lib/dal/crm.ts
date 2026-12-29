@@ -771,7 +771,3 @@ export const updatePipeline = async (
 /** LIVE: delete a pipeline (DELETE /crm/pipelines/:id). */
 export const deletePipeline = (id: string): Promise<Result<void>> => leadsSvc.deletePipeline(id);
 
-/** LIVE: email a "set your password" invite to the lead's user account
- * (POST /students/send-set-password). The backend resolves the lead → user. */
-export const sendLeadSetPassword = (leadId: string): Promise<Result<unknown>> =>
-  api.post<unknown>("/students/send-set-password", { leadId });

@@ -122,10 +122,6 @@ export const uploadQuestionsExcel = (quizId: string, file: File) =>
 export const downloadQuestions = (quizId: string, filename = "quiz-questions.xlsx") =>
   api.download(QUIZZES_API.DOWNLOAD_EXCEL(quizId), filename);
 
-/** The whole quiz record as JSON — settings included, not re-importable. */
-export const downloadQuizJson = (quizId: string, filename = "quiz.json") =>
-  api.download(QUIZZES_API.DOWNLOAD(quizId), filename);
-
 /* ───────────────────────── Categories ───────────────────────── */
 
 export const fetchQuizCategories = async (): Promise<Result<QuizCategoryOption[]>> => {

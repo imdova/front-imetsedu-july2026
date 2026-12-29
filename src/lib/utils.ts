@@ -80,10 +80,3 @@ export function createId(prefix = "id"): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-/** Validate a YouTube URL (used by the course preview-video field). */
-export function isYouTubeUrl(url: string): boolean {
-  if (!url) return false;
-  return /^(https?:\/\/)?(www\.)?(youtube\.com\/(watch\?v=|embed\/|shorts\/)|youtu\.be\/)[\w-]+/.test(
-    url,
-  );
-}

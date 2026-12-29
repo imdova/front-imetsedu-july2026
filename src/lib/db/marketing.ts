@@ -133,10 +133,6 @@ let bannerSeq = banners.length;
 let promotedSeq = promoted.length;
 const stamp = () => new Date().toISOString();
 
-/* ── Banners ── */
-export const getBanners = () =>
-  respond([...banners].sort((a, b) => a.order - b.order));
-
 export async function createBanner(input: BannerInput): Promise<Banner> {
   const row: Banner = {
     ...input,
@@ -164,10 +160,6 @@ export async function deleteBanner(id: string): Promise<boolean> {
   banners.splice(i, 1);
   return respond(true);
 }
-
-/* ── Featured placements ── */
-export const getPromoted = () =>
-  respond([...promoted].sort((a, b) => a.order - b.order));
 
 export async function createPromoted(input: PromotedInput): Promise<PromotedPlacement> {
   const row: PromotedPlacement = {

@@ -1,8 +1,8 @@
 /** Admin notifications DAL — inbox items, stats, and mutations. LIVE (/notifications). */
 import { ok, fail, toMessage, type Result } from "@integration/lib/api-client";
 import * as notificationsSvc from "@integration/services/notifications";
-import type { AdminNotif, NotifStats } from "@/lib/db/notifications-admin";
-import { mapNotification, computeNotifStats, type RawNotification } from "@/lib/admin/map-notification";
+import type { AdminNotif } from "@/lib/db/notifications-admin";
+import { mapNotification, type RawNotification } from "@/lib/admin/map-notification";
 
 const arr = <T>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : ((x as { data?: T[] })?.data ?? []));
 
@@ -30,18 +30,6 @@ export const fetchAdminNotifications = async (page = 1, limit = 20): Promise<Res
     return ok({ items, unreadCount, meta });
   } catch (err) {
     return fail(toMessage(err, "Failed to load notifications"));
-  }
-};
-
-export const fetchNotifStats = async (): Promise<Result<NotifStats>> => {
-  const res = await notificationsSvc.getNotifications(1, 20);
-  if (!res.ok) return res;
-  try {
-    const raw = res.data as { data?: unknown[]; unreadCount?: number };
-    const rows = arr<RawNotification>(res.data).map(mapNotification);
-    return ok(computeNotifStats(rows, raw?.unreadCount));
-  } catch (err) {
-    return fail(toMessage(err, "Failed to load notification stats"));
   }
 };
 

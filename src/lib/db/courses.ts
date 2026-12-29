@@ -5,7 +5,7 @@
  */
 import type { CourseFormData, CourseRow, Difficulty } from "@/types";
 import { createId, deriveDiscount } from "@/lib/utils";
-import { clone, delay, respond } from "./delay";
+import { clone, delay } from "./delay";
 
 const COVER = (seed: string) =>
   `https://images.unsplash.com/${seed}?auto=format&fit=crop&w=480&q=70`;
@@ -177,30 +177,6 @@ export interface ListCoursesParams {
   search?: string;
   status?: "all" | "published" | "draft";
   category?: string;
-}
-
-export async function getCourses(
-  params: ListCoursesParams = {},
-): Promise<CourseRow[]> {
-  await delay();
-  let rows = clone(courses);
-
-  if (params.search) {
-    const q = params.search.toLowerCase();
-    rows = rows.filter(
-      (c) =>
-        c.titleEn.toLowerCase().includes(q) ||
-        c.titleAr.includes(params.search ?? "") ||
-        c.category.toLowerCase().includes(q),
-    );
-  }
-  if (params.status && params.status !== "all") {
-    rows = rows.filter((c) => c.status === params.status);
-  }
-  if (params.category && params.category !== "all") {
-    rows = rows.filter((c) => c.category === params.category);
-  }
-  return rows;
 }
 
 export async function getCourseById(id: string): Promise<CourseRow | null> {

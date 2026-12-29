@@ -40,8 +40,13 @@ export function WhatsAppTab() {
 
   const items = links.filter((l) => (l.category || "").toLowerCase() === "whatsapp");
   const q = query.trim().toLowerCase();
+  // A name has no digits, and `includes("")` is always true: without this guard
+  // every contact matched whatever name was typed and the search never filtered.
+  const qDigits = digits(q);
   const visible = q
-    ? items.filter((l) => l.title.toLowerCase().includes(q) || numberOf(l).includes(digits(q)))
+    ? items.filter(
+        (l) => l.title.toLowerCase().includes(q) || (qDigits !== "" && numberOf(l).includes(qDigits)),
+      )
     : items;
 
   const openCreate = () => {

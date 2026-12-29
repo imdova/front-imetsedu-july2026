@@ -262,6 +262,3 @@ export function builtPaths(): Set<string> {
   return out;
 }
 
-export function liveMarkets(): GeoCoursePage[] {
-  return listGeoCoursePages();
-}

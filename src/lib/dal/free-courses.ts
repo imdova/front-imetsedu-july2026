@@ -140,11 +140,6 @@ export async function fetchAllFreePrograms(): Promise<Result<FreeProgram[]>> {
   return res.ok ? ok(res.data.map(map)) : res;
 }
 
-export async function fetchFreeProgramById(id: string): Promise<Result<FreeProgram>> {
-  const res = await svc.getOne(id);
-  return res.ok ? ok(map(res.data)) : res;
-}
-
 export async function createFreeProgram(input: FreeProgramInput): Promise<Result<FreeProgram>> {
   const res = await svc.create(input);
   return res.ok ? ok(map(res.data)) : res;

@@ -314,22 +314,3 @@ export type CourseProofValues = z.infer<typeof courseProofSchema>;
 export type VideoReviewValues = z.infer<typeof videoReviewSchema>;
 export type ImageReviewValues = z.infer<typeof imageReviewSchema>;
 
-/** Field groups per wizard step — used to validate a step before advancing. */
-export const STEP_FIELDS: Record<number, (keyof CourseFormValues)[]> = {
-  0: [
-    "titleEn",
-    "titleAr",
-    "slug",
-    "category",
-    "difficulty",
-    "programType",
-    "attendanceMode",
-    "descriptionEn",
-    "image",
-    "pricing",
-    "duration",
-    "language",
-  ],
-  1: ["whatYouWillLearnEn", "modules"],
-  2: [],
-};

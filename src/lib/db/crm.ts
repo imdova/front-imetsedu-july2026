@@ -440,7 +440,6 @@ export async function updateLeadStage(id: string, stageKey: string): Promise<Lea
 }
 
 export const getPipeline = () => respond(DEFAULT_PIPELINE);
-export const getCounselors = () => respond(COUNSELORS);
 
 /* ── Pipelines inventory (All Pipelines page + board pipeline selector) ── */
 export interface PipelineSummary {
@@ -458,17 +457,6 @@ export interface PipelineSummary {
   archived: boolean;
 }
 
-const pipelineInventory: PipelineSummary[] = [
-  { id: "pl_qwj", title: "Quality Workshops June, 2026 - G42", source: "Custom", createdAt: "Jun 13, 2026", leads: 8, enrollments: 7, revenue: 56400, currency: "EGP", conversion: 88, archived: false },
-  { id: "pl_qw", title: "Quality Workshops", source: "Custom", createdAt: "Jun 10, 2026", leads: 3, enrollments: 1, revenue: 8000, currency: "EGP", conversion: 33, archived: false },
-  { id: "pl_ic", title: "Infection Control", source: "Custom", createdAt: "Jun 7, 2026", leads: 2, enrollments: 1, revenue: 15000, currency: "EGP", conversion: 50, archived: false },
-  { id: "pl_cic", title: "CIC", source: "Custom", createdAt: "Jun 7, 2026", leads: 3, enrollments: 0, revenue: 0, currency: "EGP", conversion: 0, archived: false },
-  { id: "pl_cphq2", title: "CPHQ 2", source: "Custom", createdAt: "Jun 7, 2026", leads: 7, enrollments: 2, revenue: 1012, currency: "EGP", conversion: 29, archived: false },
-  { id: "pl_legacy", title: "Legacy Intake 2025", source: "Import", createdAt: "Dec 1, 2025", leads: 0, enrollments: 0, revenue: 0, currency: "EGP", conversion: 0, archived: true },
-];
-
-export const getPipelineInventory = () => respond(pipelineInventory);
-
 export interface PipelineInventoryStats {
   totalPipelines: number;
   activePipelines: number;
@@ -476,24 +464,6 @@ export interface PipelineInventoryStats {
   totalEnrollments: number;
   totalRevenue: number;
   avgConversion: number;
-}
-
-export async function getPipelineInventoryStats(): Promise<PipelineInventoryStats> {
-  const active = pipelineInventory.filter((p) => !p.archived);
-  const totalLeads = pipelineInventory.reduce((s, p) => s + p.leads, 0);
-  const totalEnrollments = pipelineInventory.reduce((s, p) => s + p.enrollments, 0);
-  const totalRevenue = pipelineInventory.reduce((s, p) => s + p.revenue, 0);
-  const avgConversion = active.length
-    ? Math.round(active.reduce((s, p) => s + p.conversion, 0) / active.length)
-    : 0;
-  return respond({
-    totalPipelines: pipelineInventory.length,
-    activePipelines: active.length,
-    totalLeads,
-    totalEnrollments,
-    totalRevenue,
-    avgConversion,
-  });
 }
 
 export interface CrmStats {
@@ -513,37 +483,3 @@ export interface CrmStats {
   recentLeads?: Lead[];
 }
 
-export async function getCrmStats(): Promise<CrmStats> {
-  await delay();
-  const snapshot = clone(leads);
-  const enrolled = snapshot.filter((l) => l.stageKey === "enrolled").length;
-  const byStage = DEFAULT_PIPELINE.stages.map((s) => ({
-    key: s.key,
-    name: s.name,
-    count: snapshot.filter((l) => l.stageKey === s.key).length,
-  }));
-  const bySource = SOURCES.map((source) => ({
-    source,
-    count: snapshot.filter((l) => l.source === source).length,
-  }));
-  const byCounselor = COUNSELORS.map((c) => {
-    const own = snapshot.filter((l) => l.counselorId === c.id);
-    const conv = own.filter((l) => l.stageKey === "enrolled").length;
-    return {
-      name: c.name,
-      initials: c.initials,
-      leads: own.length,
-      conversion: own.length ? Math.round((conv / own.length) * 100) : 0,
-    };
-  });
-  return {
-    totalLeads: snapshot.length,
-    newThisWeek: snapshot.filter((l) => l.stageKey === "new").length,
-    conversionRate: snapshot.length ? Math.round((enrolled / snapshot.length) * 100) : 0,
-    pipelineValue: snapshot.filter((l) => l.stageKey !== "lost" && l.stageKey !== "enrolled").length * 9900,
-    byStage,
-    bySource,
-    byCounselor,
-    overdueFollowUps: snapshot.filter((l) => l.followUps.some((f) => f.status === "overdue")).length,
-  };
-}

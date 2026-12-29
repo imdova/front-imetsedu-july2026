@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { Link2, ChevronDown, Check } from "lucide-react";
 import { toast } from "sonner";
 
-import type { PipelineSummary } from "@/lib/db/crm";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useResetOnChange } from "@/hooks/use-reset-on-change";
@@ -16,17 +15,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-
-/** Active inventory pipelines plus the default admissions funnel. */
-export function buildAssignablePipelines(
-  inventory: PipelineSummary[],
-): { id: string; title: string }[] {
-  const active = inventory.filter((p) => !p.archived);
-  const hasDefault = active.some((p) => p.title === "Default");
-  return hasDefault
-    ? active.map((p) => ({ id: p.id, title: p.title }))
-    : [...active.map((p) => ({ id: p.id, title: p.title })), { id: "pl_default", title: "Default" }];
-}
 
 interface AssignPipelineDialogProps {
   pipelines: { id: string; title: string }[];

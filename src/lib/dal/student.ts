@@ -12,18 +12,10 @@ import type { QuizAttemptResult, MyAttemptsResponse } from "@integration/types/q
 import { updateStudentPassword } from "@integration/services/students";
 import { uploadFile } from "@integration/services/upload";
 import * as db from "@/lib/db/student";
-import type {
-  EnrolledCourse, ScheduleEvent, Grade, Certificate, Notification,
-  StudentAssignment, InstallmentLine, TranscriptRow,
-} from "@/lib/db/student";
+import type { EnrolledCourse, ScheduleEvent, Grade, Certificate, Notification, StudentAssignment, TranscriptRow } from "@/lib/db/student";
 import { mapStudentDashboard, type StudentDashboardVM, type RawDashboard } from "@/lib/student/map-dashboard";
 import { mapStudentProfile, toUpdateProfileDto, type StudentProfile, type StudentProfileForm, type RawStudentProfile } from "@/lib/student/map-profile";
-import {
-  mapEnrolledCourse, mapSchedule, mapCertificate, mapStudentNotification,
-  mapStudentAssignment, mapInstallment, mapTranscriptRow, mapGradesFromTranscripts,
-  type RawCourse, type RawCertificate, type RawNotification,
-  type RawAssignment, type RawInstallment, type RawTranscript,
-} from "@/lib/student/map-portal";
+import { mapEnrolledCourse, mapSchedule, mapCertificate, mapStudentNotification, mapStudentAssignment, mapTranscriptRow, mapGradesFromTranscripts, type RawCourse, type RawCertificate, type RawNotification, type RawAssignment, type RawTranscript } from "@/lib/student/map-portal";
 import type { AssignmentKpis } from "@/lib/db/student";
 
 async function wrap<T>(fn: () => Promise<T>, msg: string): Promise<Result<T>> {
@@ -100,8 +92,6 @@ export const fetchAssignmentsWithKpis = async (): Promise<Result<AssignmentsWith
     return fail(toMessage(err, "Failed to load assignments"));
   }
 };
-export const fetchInstallments = (): Promise<Result<InstallmentLine[]>> =>
-  live("/student-portal/payments", (d) => arr<RawInstallment>(d).map(mapInstallment), "Failed to load installments");
 export const fetchTranscript = (): Promise<Result<TranscriptRow[]>> =>
   live("/student-portal/transcripts", (d) => arr<RawTranscript>(d).map(mapTranscriptRow), "Failed to load transcript");
 

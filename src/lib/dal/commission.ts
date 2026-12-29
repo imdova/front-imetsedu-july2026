@@ -19,11 +19,6 @@ const mapDeal = (d: svc.CommissionDealDto): CommissionDeal => ({
   createdAt: d.createdAt,
 });
 
-export async function fetchDeals(month?: string): Promise<Result<CommissionDeal[]>> {
-  const res = await svc.listDeals(month);
-  return res.ok ? ok(res.data.map(mapDeal)) : res;
-}
-
 export async function fetchOverview(month?: string): Promise<Result<CommissionOverview>> {
   const res = await svc.getOverview(month);
   return res.ok ? ok(res.data as CommissionOverview) : res;

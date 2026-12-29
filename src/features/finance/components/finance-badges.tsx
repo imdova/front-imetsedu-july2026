@@ -23,11 +23,6 @@ const REFUND: Record<string, { key: string; style: string }> = {
   processed: { key: "statusProcessed", style: "bg-success/15 text-success" },
   rejected: { key: "statusRejected", style: "bg-destructive/12 text-destructive" },
 };
-const INSTALLMENT: Record<string, { key: string; style: string }> = {
-  PAID: { key: "instPaid", style: "bg-success/15 text-success" },
-  DUE: { key: "instDue", style: "bg-warning/18 text-warning" },
-  SCHEDULED: { key: "instScheduled", style: "bg-muted text-muted-foreground" },
-};
 
 function make(map: Record<string, { key: string; style: string }>) {
   return function StatusBadge({ value }: { value: string }) {
@@ -40,4 +35,3 @@ function make(map: Record<string, { key: string; style: string }>) {
 export const InvoiceStatusBadge = make(INVOICE);
 export const PaymentStatusBadge = make(PAYMENT);
 export const RefundStatusBadge = make(REFUND);
-export const InstallmentStatusBadge = make(INSTALLMENT);

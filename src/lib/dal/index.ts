@@ -5,7 +5,6 @@
  */
 import * as courses from "./courses";
 import * as lookups from "./lookups";
-import * as dashboard from "./dashboard";
 import * as platform from "./platform";
 import * as crm from "./crm";
 import * as finance from "./finance";
@@ -51,6 +50,6 @@ import * as transactionalEmail from "./transactional-email";
 import * as staffInsights from "./staff-insights";
 import * as videoLibrary from "./video-library";
 
-export const dal = { courses, lookups, dashboard, platform, crm, finance, student, admin, instructor, courseTaxonomy, lms, groups, graduates, profiles, userManagement, studentsMgmt, notificationsAdmin, siteSettings, auth, upload, quizzes, marketing, landing, emailMarketing, seo, blog, messageTemplates, pricing, paymentMethods, importantLinks, instructorApplications, authorApplications, careerHub, orientation, crmRules, paymentLinks, stripe, shipments, freeCourses, whatsapp, registrationSheets, commission, studentReviews, invoiceTemplate, transactionalEmail, staffInsights, videoLibrary };
+export const dal = { courses, lookups, platform, crm, finance, student, admin, instructor, courseTaxonomy, lms, groups, graduates, profiles, userManagement, studentsMgmt, notificationsAdmin, siteSettings, auth, upload, quizzes, marketing, landing, emailMarketing, seo, blog, messageTemplates, pricing, paymentMethods, importantLinks, instructorApplications, authorApplications, careerHub, orientation, crmRules, paymentLinks, stripe, shipments, freeCourses, whatsapp, registrationSheets, commission, studentReviews, invoiceTemplate, transactionalEmail, staffInsights, videoLibrary };
 
 export type { Result } from "@integration/lib/api-client";

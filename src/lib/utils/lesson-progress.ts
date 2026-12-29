@@ -43,14 +43,3 @@ export function saveProgressPct(courseId: string, pct: number): void {
   }
 }
 
-export function getProgressPct(courseId: string): number | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = localStorage.getItem(`${PROGRESS_PREFIX}${courseId}`);
-    if (raw === null) return null;
-    const n = Number(raw);
-    return Number.isFinite(n) ? n : null;
-  } catch {
-    return null;
-  }
-}

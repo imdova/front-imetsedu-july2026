@@ -24,6 +24,7 @@ export function AddSubcategoryForm({ subcategoryId, initial, parentCategories }:
     <TaxonomyForm
       isEdit={Boolean(subcategoryId)}
       initial={initial}
+      onReset={() => setParentId(initial?.parentCategory ?? "")}
       lead={
         <div className="space-y-1.5">
           <Label>

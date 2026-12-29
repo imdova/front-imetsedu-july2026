@@ -4,7 +4,7 @@
  */
 import { ok, fail, toMessage, api, type Result } from "@integration/lib/api-client";
 import * as db from "@/lib/db/platform";
-import { mapKpis, type RawDashboardStats } from "@/lib/admin/map-platform";
+import { type RawDashboardStats } from "@/lib/admin/map-platform";
 
 async function wrap<T>(fn: () => Promise<T>, msg: string): Promise<Result<T>> {
   try {
@@ -46,16 +46,6 @@ export const fetchPlatformStats = async (dateRange?: PlatformStatsRange): Promis
   });
 };
 
-/** LIVE: KPI cards from GET /dashboard/stats (the cards with a backend source). */
-export const fetchKpis = async (): Promise<Result<db.Kpi[]>> => {
-  const res = await api.get<RawDashboardStats>("/dashboard/stats");
-  if (!res.ok) return res;
-  try {
-    return ok(mapKpis(res.data));
-  } catch (err) {
-    return fail(toMessage(err, "Failed to load KPIs"));
-  }
-};
 interface RawRevenueTrend {
   days?: unknown;
   currency?: string;
@@ -93,16 +83,10 @@ export const fetchRevenueTrend = async (days = 30): Promise<Result<RevenueTrend>
       : [],
   });
 };
-export const fetchOpenReports = () =>
-  wrap(db.getOpenReports, "Failed to load reports");
 export const fetchCountryBars = () =>
   wrap(db.getCountryBars, "Failed to load country data");
 export const fetchCategoryBars = () =>
   wrap(db.getCategoryBars, "Failed to load category data");
-export const fetchVerificationQueue = () =>
-  wrap(db.getVerificationQueue, "Failed to load queue");
-export const fetchReviewQueue = () =>
-  wrap(db.getReviewQueue, "Failed to load queue");
 export const fetchAuditEvents = () =>
   wrap(db.getAuditEvents, "Failed to load audit events");
 

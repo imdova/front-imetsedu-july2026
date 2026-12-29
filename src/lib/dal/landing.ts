@@ -107,9 +107,6 @@ export async function fetchLeads(search?: string): Promise<Result<ExamLead[]>> {
   const res = await svc.listLeads({ search });
   return res.ok ? ok(res.data.map(mapLead)) : res;
 }
-export async function fetchLeadStats(): Promise<Result<{ total: number; last7: number; last30: number; withWhatsapp: number }>> {
-  return svc.getLeadStats();
-}
 export async function deleteLead(id: string): Promise<Result<boolean>> {
   const res = await svc.deleteLead(id);
   return res.ok ? ok(true) : res;
@@ -171,11 +168,6 @@ const mapMessage = (d: svc.MessageDto): cms.ContactMessage => ({
   id: d._id, name: d.name, email: d.email, message: d.message, phone: d.phone, createdAt: d.createdAt,
 });
 
-// Testimonials
-export async function fetchTestimonials(): Promise<Result<cms.LandingTestimonial[]>> {
-  const res = await svc.listTestimonials();
-  return res.ok ? ok(res.data.map(mapTestimonial)) : res;
-}
 export async function createTestimonial(input: cms.TestimonialInput): Promise<Result<cms.LandingTestimonial>> {
   const res = await svc.createTestimonial(rec(input));
   return res.ok ? ok(mapTestimonial(res.data)) : res;
@@ -188,11 +180,6 @@ export async function deleteTestimonial(id: string): Promise<Result<boolean>> {
   const res = await svc.deleteTestimonial(id);
   return res.ok ? ok(true) : res;
 }
-// Sponsors & partners
-export async function fetchSponsors(): Promise<Result<cms.LandingSponsor[]>> {
-  const res = await svc.listSponsors();
-  return res.ok ? ok(res.data.map(mapSponsor)) : res;
-}
 export async function createSponsor(input: cms.SponsorInput): Promise<Result<cms.LandingSponsor>> {
   const res = await svc.createSponsor(rec(input));
   return res.ok ? ok(mapSponsor(res.data)) : res;
@@ -204,11 +191,6 @@ export async function updateSponsor(id: string, patch: Partial<cms.SponsorInput>
 export async function deleteSponsor(id: string): Promise<Result<boolean>> {
   const res = await svc.deleteSponsor(id);
   return res.ok ? ok(true) : res;
-}
-// Insights
-export async function fetchInsights(): Promise<Result<cms.LandingInsight[]>> {
-  const res = await svc.listInsights();
-  return res.ok ? ok(res.data.map(mapInsight)) : res;
 }
 export async function createInsight(input: cms.InsightInput): Promise<Result<cms.LandingInsight>> {
   const res = await svc.createInsight(rec(input));

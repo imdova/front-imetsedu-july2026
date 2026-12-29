@@ -113,11 +113,6 @@ export async function createPaymentLink(input: PaymentLinkInput): Promise<Result
   return res.ok ? ok(map(res.data)) : res;
 }
 
-export async function updatePaymentLink(id: string, input: Partial<PaymentLinkInput>): Promise<Result<PaymentLink>> {
-  const res = await svc.update(id, input);
-  return res.ok ? ok(map(res.data)) : res;
-}
-
 export async function deletePaymentLink(id: string): Promise<Result<boolean>> {
   const res = await svc.remove(id);
   return res.ok ? ok(true) : res;

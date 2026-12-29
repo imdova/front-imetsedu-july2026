@@ -183,19 +183,6 @@ let cmpSeq = campaigns.length;
 let tplSeq = templates.length;
 let autSeq = automations.length;
 
-/* ── Stats + segments ── */
-export async function getEmailStats(): Promise<EmailStats> {
-  const sent = campaigns.filter((c) => c.status === "SENT");
-  return respond({
-    totalSubscribers: segments.find((s) => s.value === "all")?.count ?? 0,
-    totalCampaigns: campaigns.length,
-    sentCampaigns: sent.length,
-    scheduledCampaigns: campaigns.filter((c) => c.status === "SCHEDULED").length,
-    totalRecipients: sent.reduce((s, c) => s + c.recipientCount, 0),
-    totalOpens: sent.reduce((s, c) => s + c.opens, 0),
-    totalClicks: sent.reduce((s, c) => s + c.clicks, 0),
-  });
-}
 export const getSegments = () => respond(segments);
 
 /* ── Campaigns ── */
