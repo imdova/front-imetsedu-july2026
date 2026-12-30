@@ -40,16 +40,15 @@ function normalizeQuestion(q: Question, index: number): QuizQuestion | null {
 
   const options = choices.map((c) => c.text);
   const optionIds = choices.map((c) => String(c._id ?? c.id ?? ""));
-  const correctIndex = choices.findIndex((c) => c.isCorrect);
 
+  // The student endpoint sends no `isCorrect` and no explanation; the runner asks the
+  // server for those (see `checkAnswer` and the submit response).
   return {
     id,
     type: "multiple_choice",
     question: prompt,
     options,
     optionIds,
-    correctIndex: correctIndex >= 0 ? correctIndex : 0,
-    learningInsight: q.explanation,
     points: q.points,
   };
 }

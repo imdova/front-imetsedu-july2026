@@ -1788,6 +1788,8 @@
     "transcriptsCourseAverage": "Average {avg}%",
     "transcriptsCredits": "credits",
     "autoSaved": "Answers auto-saved",
+    "quizSubmitFailed": "Could not submit the quiz. Check your connection and try again.",
+    "quizFeedbackFailed": "Could not check this answer. Try again.",
     "yourScore": "Your score",
     "submitAssignment": "Submit assignment",
     "assignmentSubmitted": "Assignment submitted",

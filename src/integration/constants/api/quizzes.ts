@@ -2,6 +2,8 @@ export const QUIZZES_API = {
   LIST: "/quizzes",
   CREATE: "/quizzes",
   GET_BY_ID: (id: string) => `/quizzes/${id}`,
+  /** The quiz as a student sees it: questions and choices only, no answer key. */
+  GET_FOR_STUDENT: (id: string) => `/quizzes/${id}/student`,
   UPDATE: (id: string) => `/quizzes/${id}`,
   DELETE: (id: string) => `/quizzes/${id}`,
   ADD_QUESTION: (id: string) => `/quizzes/${id}/questions`,
@@ -17,6 +19,8 @@ export const QUIZZES_API = {
     SAVE_ANSWERS: (id: string, attemptId: string) => `/quizzes/${id}/attempts/${attemptId}/answers`,
     SUBMIT: (id: string, attemptId: string) => `/quizzes/${id}/attempts/${attemptId}/submit`,
     MY_LATEST: (id: string) => `/quizzes/${id}/attempts/me`,
+    CHECK: (id: string, attemptId: string, questionId: string) =>
+      `/quizzes/${id}/attempts/${attemptId}/questions/${questionId}/check`,
   },
 };
 

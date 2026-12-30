@@ -14,7 +14,7 @@ import { Link } from "@/i18n/navigation";
 import { dal } from "@/lib/dal";
 import { ROUTES } from "@integration/constants";
 import type { QuizAttemptData } from "@/lib/dal/student";
-import type { QuizQuestion } from "@integration/services/quizzes";
+import type { QuizQuestion, QuestionFeedback } from "@integration/services/quizzes";
 import {
   getStudentCourseRaw, buildCourseSidebar, findModuleIndexForQuiz,
 } from "@integration/services/student-courses";
@@ -33,6 +33,19 @@ interface QuizResult {
   total: number;
   pct: number;
   passed: boolean;
+  /** The server's verdict per question, keyed by question id. Only known after submit. */
+  review: Record<string, QuestionFeedback>;
+}
+
+/** Index of the (first) right option for a question, or -1 while it is not known yet. */
+function correctOptionIndex(q: QuizQuestion, fb: QuestionFeedback | undefined): number {
+  if (!fb) return -1;
+  return q.optionIds.findIndex((id) => fb.correctChoiceIds.includes(id));
+}
+
+/** Whether option `oi` is one of the right answers, once the server has said which are. */
+function isRightOption(q: QuizQuestion, fb: QuestionFeedback | undefined, oi: number): boolean {
+  return !!fb && fb.correctChoiceIds.includes(q.optionIds[oi]);
 }
 
 export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; attemptsUsed?: number }) {
@@ -54,6 +67,8 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
   const [flagged, setFlagged] = React.useState<Set<number>>(new Set());
   const [seconds, setSeconds] = React.useState(Math.max(1, quiz.timeLimitMinutes) * 60);
   const [result, setResult] = React.useState<QuizResult | null>(null);
+  // Study mode: the server's verdict for the option chosen on each question (by session index).
+  const [studyFb, setStudyFb] = React.useState<Record<number, { choice: number; fb: QuestionFeedback }>>({});
   const [attemptId, setAttemptId] = React.useState<string | null>(null);
   const [starting, setStarting] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
@@ -77,38 +92,44 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
   const toggleModule = (id: string) =>
     setModules((prev) => prev.map((m) => (m.id === id ? { ...m, expanded: !m.expanded } : m)));
 
-  const scoreLocally = React.useCallback((): QuizResult => {
-    const correct = session.reduce((acc, q, i) => acc + (answers[i] === q.correctIndex ? 1 : 0), 0);
-    const pct = total ? Math.round((correct / total) * 100) : 0;
-    return { correct, total, pct, passed: pct >= passingPct };
-  }, [answers, session, total, passingPct]);
-
+  // The server grades. The browser no longer holds the answer key, so the score, the pass
+  // mark and the review all come from the submit response. A "quick" session covers only
+  // part of the quiz, so the percentage is taken over the questions actually in the session.
   const finish = React.useCallback(async () => {
     if (submitting) return;
+    if (!attemptId) { toast.error(t("quizSubmitFailed")); return; }
     setSubmitting(true);
-    let final = scoreLocally();
-    if (attemptId) {
-      const payload = session
-        .map((q, i) => ({ q, i }))
-        .filter(({ i }) => answers[i] !== undefined)
-        .map(({ q, i }) => ({ questionId: q.id, selectedChoiceIds: [q.optionIds[answers[i]]].filter(Boolean) as string[] }));
-      await dal.student.saveQuizAnswers(quiz.quizId, attemptId, payload);
-      const submitRes = await dal.student.submitQuizAttempt(quiz.quizId, attemptId);
-      if (submitRes.ok && typeof submitRes.data.scorePct === "number") {
-        const pct = Math.round(submitRes.data.scorePct);
-        final = { correct: total ? Math.round((pct / 100) * total) : 0, total, pct, passed: submitRes.data.passed ?? pct >= passingPct };
-      }
+    const payload = session
+      .map((q, i) => ({ q, i }))
+      .filter(({ i }) => answers[i] !== undefined)
+      .map(({ q, i }) => ({ questionId: q.id, selectedChoiceIds: [q.optionIds[answers[i]]].filter(Boolean) as string[] }));
+    const saved = payload.length === 0 || (await dal.student.saveQuizAnswers(quiz.quizId, attemptId, payload)).ok;
+    const submitRes = saved ? await dal.student.submitQuizAttempt(quiz.quizId, attemptId) : null;
+    if (!submitRes || !submitRes.ok) {
+      setSubmitting(false);
+      toast.error(t("quizSubmitFailed"));
+      return;
     }
+    const review: Record<string, QuestionFeedback> = {};
+    for (const r of submitRes.data.review ?? []) review[r.questionId] = r;
+    const correct = session.reduce((acc, q) => acc + (review[q.id]?.isCorrect ? 1 : 0), 0);
+    const pct = total ? Math.round((correct / total) * 100) : 0;
+    const final: QuizResult = { correct, total, pct, passed: pct >= passingPct, review };
     setResult(final);
     setPhase("done");
     setSubmitting(false);
     toast.success(t("quizSubmitted", { score: final.correct, total }));
-  }, [attemptId, answers, session, quiz.quizId, scoreLocally, submitting, t, total, passingPct]);
+  }, [attemptId, answers, session, quiz.quizId, submitting, t, total, passingPct]);
 
-  // Quiz-mode countdown (study mode is untimed).
+  // Quiz-mode countdown (study mode is untimed). When time runs out the attempt is
+  // submitted once; if that fails the student keeps the screen and can press Submit.
+  const autoSubmitted = React.useRef(false);
   React.useEffect(() => {
     if (phase !== "running" || isStudy) return;
-    if (seconds <= 0) { void finish(); return; }
+    if (seconds <= 0) {
+      if (!autoSubmitted.current) { autoSubmitted.current = true; void finish(); }
+      return;
+    }
     const id = setTimeout(() => setSeconds((s) => s - 1), 1000);
     return () => clearTimeout(id);
   }, [phase, isStudy, seconds, finish]);
@@ -121,6 +142,8 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
     setOptions(opts);
     setSession(built);
     setAnswers({});
+    setStudyFb({});
+    autoSubmitted.current = false;
     setFlagged(new Set());
     setCurrent(0);
     setSeconds(Math.max(1, quiz.timeLimitMinutes) * 60);
@@ -139,6 +162,7 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
   const retake = () => {
     setResult(null);
     setAnswers({});
+    setStudyFb({});
     setFlagged(new Set());
     setAttemptId(null);
     setCurrent(0);
@@ -148,7 +172,17 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
 
   const choose = (oi: number) => {
     setAnswers((p) => ({ ...p, [current]: oi }));
-    if (!isStudy) toast.success(t("autoSaved"), { duration: 800 });
+    if (!isStudy) { toast.success(t("autoSaved"), { duration: 800 }); return; }
+    // Study mode shows the right answer straight away; the server is the only one who knows it.
+    const idx = current;
+    const q = session[idx];
+    if (!attemptId || !q) return;
+    void dal.student
+      .checkQuizAnswer(quiz.quizId, attemptId, q.id, [q.optionIds[oi]].filter(Boolean) as string[])
+      .then((res) => {
+        if (!res.ok) { toast.error(t("quizFeedbackFailed")); return; }
+        setStudyFb((p) => ({ ...p, [idx]: { choice: oi, fb: res.data } }));
+      });
   };
   const toggleFlag = (i: number) =>
     setFlagged((p) => { const n = new Set(p); n.has(i) ? n.delete(i) : n.add(i); return n; });
@@ -226,7 +260,7 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
 
   /* ───────────── Results ───────────── */
   if (phase === "done" && result) {
-    const correct = session.reduce((a, qq, i) => a + (answers[i] === qq.correctIndex ? 1 : 0), 0);
+    const correct = result.correct;
     const answeredN = Object.keys(answers).length;
     const incorrect = answeredN - correct;
     const unanswered = total - answeredN;
@@ -271,7 +305,7 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
 
   /* ───────────── Review answers ───────────── */
   if (phase === "review" && result) {
-    const correct = session.reduce((a, qq, i) => a + (answers[i] === qq.correctIndex ? 1 : 0), 0);
+    const correct = result.correct;
     return (
       <div className="mx-auto max-w-3xl space-y-4">
         <div className="flex items-center justify-between gap-3">
@@ -280,8 +314,9 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
         </div>
         {session.map((qq, i) => {
           const your = answers[i];
+          const fb = result.review[qq.id];
           const isUnanswered = your === undefined;
-          const isCorrect = your === qq.correctIndex;
+          const isCorrect = !!fb?.isCorrect;
           return (
             <Card key={qq.id}>
               <CardContent className="space-y-3 py-5">
@@ -295,7 +330,7 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
                 </div>
                 <div className="space-y-2">
                   {qq.options.map((opt, oi) => {
-                    const isC = oi === qq.correctIndex;
+                    const isC = isRightOption(qq, fb, oi);
                     const isYour = oi === your;
                     return (
                       <div key={oi} className={cn("flex items-center gap-2.5 rounded-lg border px-3 py-2 text-sm",
@@ -308,10 +343,10 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
                     );
                   })}
                 </div>
-                {qq.learningInsight && (
+                {fb?.explanation && (
                   <div className="rounded-lg border border-primary/20 bg-primary/[0.04] p-3 text-sm">
                     <p className="font-semibold text-primary">{t("quizWhy")}</p>
-                    <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{qq.learningInsight}</p>
+                    <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{fb.explanation}</p>
                   </div>
                 )}
               </CardContent>
@@ -333,6 +368,9 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
   const orderLabel = options.order === "random" ? t("quizOrderRandom") : t("quizOrderRegular");
   const modeLabel = isStudy ? t("quizModeStudy") : t("quizModeQuiz");
   const isLast = current === total - 1;
+  // Study mode: the server's verdict, shown only while it still matches the chosen option.
+  const studyEntry = studyFb[current];
+  const currentFb = studyEntry && studyEntry.choice === answers[current] ? studyEntry.fb : undefined;
 
   return (
     <>
@@ -381,8 +419,8 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
               <div className="space-y-2.5">
                 {q.options.map((opt, oi) => {
                   const selected = answers[current] === oi;
-                  const showFeedback = isStudy && answers[current] !== undefined;
-                  const isCorrect = oi === q.correctIndex;
+                  const showFeedback = isStudy && answers[current] !== undefined && !!currentFb;
+                  const isCorrect = isRightOption(q, currentFb, oi);
                   const tone = showFeedback
                     ? isCorrect ? "border-success bg-success/5 text-success"
                       : selected ? "border-destructive bg-destructive/5 text-destructive" : "border-border"
@@ -398,10 +436,10 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
                   );
                 })}
               </div>
-              {isStudy && answers[current] !== undefined && (
-                <div className={cn("rounded-xl border px-4 py-3 text-sm", answers[current] === q.correctIndex ? "border-success/30 bg-success/5 text-success" : "border-border bg-muted/40")}>
-                  {answers[current] === q.correctIndex ? t("quizCorrect") : t("quizIncorrect", { answer: q.options[q.correctIndex] })}
-                  {q.learningInsight && <p className="mt-1 text-muted-foreground">{q.learningInsight}</p>}
+              {isStudy && currentFb && (
+                <div className={cn("rounded-xl border px-4 py-3 text-sm", currentFb.isCorrect ? "border-success/30 bg-success/5 text-success" : "border-border bg-muted/40")}>
+                  {currentFb.isCorrect ? t("quizCorrect") : t("quizIncorrect", { answer: q.options[correctOptionIndex(q, currentFb)] ?? "" })}
+                  {currentFb.explanation && <p className="mt-1 text-muted-foreground">{currentFb.explanation}</p>}
                 </div>
               )}
             </CardContent>

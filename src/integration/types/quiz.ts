@@ -25,7 +25,8 @@ export interface Choice {
   _id?: string;
   id?: string;
   text: string;
-  isCorrect: boolean;
+  /** Absent in what students receive (GET /quizzes/:id/student). */
+  isCorrect?: boolean;
 }
 
 export interface Question {
@@ -56,6 +57,14 @@ export interface QuizAttemptResult {
   timeTakenSeconds: number;
   submittedAt: string;
   attemptsCount?: number;
+  /** Only on the submit response: per question, the right choices and the explanation. */
+  review?: Array<{
+    questionId: string;
+    selectedChoiceIds: string[];
+    correctChoiceIds: string[];
+    isCorrect: boolean;
+    explanation: string;
+  }>;
 }
 
 export interface MyAttemptsResponse {

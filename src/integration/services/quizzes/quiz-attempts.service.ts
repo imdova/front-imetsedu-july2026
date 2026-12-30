@@ -1,6 +1,7 @@
 import { api, ok, type Result } from "@integration/services/http/client";
 import { QUIZZES_API } from "@integration/constants/api/quizzes";
 import type { QuizAttemptResult, MyAttemptsResponse } from "@integration/types/quiz";
+import type { QuestionFeedback } from "./student-quiz.types";
 
 function unwrapData(raw: unknown): unknown {
   if (raw && typeof raw === "object" && "data" in raw) {
@@ -34,6 +35,20 @@ export async function submitAttempt(
   const res = await api.post<unknown>(QUIZZES_API.ATTEMPTS.SUBMIT(quizId, attemptId), {});
   if (!res.ok) return res;
   return ok(unwrapData(res.data) as QuizAttemptResult);
+}
+
+/** Study mode: ask the server whether a choice is right (needs an open attempt). */
+export async function checkAnswer(
+  quizId: string,
+  attemptId: string,
+  questionId: string,
+  selectedChoiceIds: string[],
+): Promise<Result<QuestionFeedback>> {
+  const res = await api.post<unknown>(QUIZZES_API.ATTEMPTS.CHECK(quizId, attemptId, questionId), {
+    selectedChoiceIds,
+  });
+  if (!res.ok) return res;
+  return ok(unwrapData(res.data) as QuestionFeedback);
 }
 
 export async function getMyLatestAttempt(quizId: string): Promise<Result<MyAttemptsResponse>> {

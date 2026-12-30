@@ -5,8 +5,8 @@
  */
 import { ok, fail, toMessage, api, type Result } from "@integration/lib/api-client";
 import {
-  fetchStudentQuizForCourse, startAttempt, saveAnswers, submitAttempt,
-  getMyLatestAttempt, type QuizAttemptData,
+  fetchStudentQuizForCourse, startAttempt, saveAnswers, submitAttempt, checkAnswer,
+  getMyLatestAttempt, type QuizAttemptData, type QuestionFeedback,
 } from "@integration/services/quizzes";
 import type { QuizAttemptResult, MyAttemptsResponse } from "@integration/types/quiz";
 import { updateStudentPassword } from "@integration/services/students";
@@ -182,6 +182,14 @@ export const submitQuizAttempt = (
   quizId: string,
   attemptId: string,
 ): Promise<Result<QuizAttemptResult>> => submitAttempt(quizId, attemptId);
+
+/** LIVE: study mode — POST /quizzes/:id/attempts/:attemptId/questions/:questionId/check. */
+export const checkQuizAnswer = (
+  quizId: string,
+  attemptId: string,
+  questionId: string,
+  selectedChoiceIds: string[],
+): Promise<Result<QuestionFeedback>> => checkAnswer(quizId, attemptId, questionId, selectedChoiceIds);
 
 /** LIVE: how many attempts the student has already used — GET /quizzes/:id/attempts/me. */
 export const fetchQuizAttempts = (quizId: string): Promise<Result<MyAttemptsResponse>> =>

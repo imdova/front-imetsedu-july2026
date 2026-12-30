@@ -17,7 +17,7 @@ export async function fetchStudentQuizForCourse(
   quizId: string,
   locale: "en" | "ar" = "en",
 ): Promise<Result<QuizAttemptData>> {
-  const quizRes = await api.get<Quiz | { data?: Quiz }>(QUIZZES_API.GET_BY_ID(quizId));
+  const quizRes = await api.get<Quiz | { data?: Quiz }>(QUIZZES_API.GET_FOR_STUDENT(quizId));
 
   if (!quizRes.ok) {
     return fail(

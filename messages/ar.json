@@ -1788,6 +1788,8 @@
     "transcriptsCourseAverage": "المعدل {avg}%",
     "transcriptsCredits": "ساعات",
     "autoSaved": "تم الحفظ التلقائي للإجابات",
+    "quizSubmitFailed": "تعذّر إرسال الاختبار. تأكد من الاتصال وحاول مرة أخرى.",
+    "quizFeedbackFailed": "تعذّر التحقق من هذه الإجابة. حاول مرة أخرى.",
     "yourScore": "نتيجتك",
     "submitAssignment": "إرسال الواجب",
     "assignmentSubmitted": "تم إرسال الواجب",

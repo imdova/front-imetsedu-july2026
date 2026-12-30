@@ -4,9 +4,19 @@ export interface QuizQuestion {
   question: string;
   options: string[];
   optionIds: string[];
-  correctIndex: number;
-  learningInsight?: string;
   points?: number;
+}
+
+/**
+ * The server's answer for one question. The student's quiz no longer carries the answer
+ * key, so the right choice and the explanation arrive here: per question in study mode
+ * (`checkAnswer`), and for every question once the attempt is submitted (`review`).
+ */
+export interface QuestionFeedback {
+  questionId: string;
+  isCorrect: boolean;
+  correctChoiceIds: string[];
+  explanation: string;
 }
 
 export interface QuizAttemptData {
