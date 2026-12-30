@@ -96,7 +96,7 @@ export async function collectSitemapRows(): Promise<{
   blog: SitemapRow[];
 }> {
   const [coursesRes, catsRes, instRes, blogRes, blogCatsRes] = await Promise.all([
-    dal.courses.fetchCourses().catch(() => null),
+    dal.courses.fetchPublishedCourses().catch(() => null),
     dal.lookups.fetchCategories().catch(() => null),
     dal.lookups.fetchInstructors().catch(() => null),
     dal.blog.fetchPublicArticles({ limit: 1000 }).catch(() => null),

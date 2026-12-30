@@ -96,7 +96,7 @@ export default async function InstructorDetailPage({
 
   const [instructorsRes, coursesRes] = await Promise.all([
     dal.lookups.fetchInstructors(),
-    dal.courses.fetchCourses({ status: "published" }),
+    dal.courses.fetchPublishedCourses(),
   ]);
   const instructors = instructorsRes.ok ? instructorsRes.data : [];
   const instructor = instructors.find((i) => (i.slug || i.id) === id);

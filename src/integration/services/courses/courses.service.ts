@@ -3,7 +3,16 @@ import { COURSES_API } from "@integration/constants/api/courses";
 import type { CourseStats, CourseRegistrationsResponse } from "./types";
 import type { Course } from "@integration/types/course";
 
-export function listCourses(query?: any): Promise<Result<Course[]>> {
+/**
+ * The public catalogue call: no token, cached. The backend returns published
+ * courses only to a caller without an admin token.
+ *
+ * `{ authenticated: true }` sends the session token instead (and skips the shared
+ * cache), which is how admin and staff screens get drafts and unpublished courses.
+ * Never use it on a public page: reading the session makes the page dynamic.
+ */
+export function listCourses(query?: any, opts?: { authenticated?: boolean }): Promise<Result<Course[]>> {
+  if (opts?.authenticated) return api.get<Course[]>(COURSES_API.LIST, { params: query });
   // Tagged so an admin save clears it at once; the TTL is only the fallback.
   return api.get<Course[]>(COURSES_API.LIST, { params: query, requireAuth: false, revalidate: 600, tags: ["courses"] });
 }

@@ -15,16 +15,19 @@ import { mapCourseToForm } from "@/lib/courses/map-course-form";
 import type { CourseFormData, CourseRow } from "@/types";
 import type { CourseFormValues } from "@/validations/course-schema";
 
-/** LIVE: courses from GET /courses (public), mapped to the UI shape. */
-export async function fetchCourses(
-  params: db.ListCoursesParams = {},
+async function loadCourses(
+  params: db.ListCoursesParams,
+  authenticated: boolean,
 ): Promise<Result<CourseRow[]>> {
-  const res = await coursesSvc.listCourses({
-    limit: 200,
-    search: params.search,
-    status: params.status && params.status !== "all" ? params.status : undefined,
-    categoryId: params.category,
-  });
+  const res = await coursesSvc.listCourses(
+    {
+      limit: 200,
+      search: params.search,
+      status: params.status && params.status !== "all" ? params.status : undefined,
+      categoryId: params.category,
+    },
+    { authenticated },
+  );
   if (!res.ok) return res;
   try {
     const payload = res.data as unknown as { data?: RawCourse[] } | RawCourse[];
@@ -36,22 +39,33 @@ export async function fetchCourses(
 }
 
 /**
+ * LIVE: every course from GET /courses, drafts and unpublished included, mapped
+ * to the UI shape. For admin, staff, CRM and instructor screens only.
+ *
+ * It sends the session token, because the backend returns drafts only to a
+ * signed-in admin. A visitor-reachable page must call `fetchPublishedCourses()`
+ * instead: this one reads the session, which would make that page dynamic.
+ */
+export function fetchCourses(
+  params: db.ListCoursesParams = {},
+): Promise<Result<CourseRow[]>> {
+  return loadCourses(params, true);
+}
+
+/**
  * Published courses only — the call every public page should make.
  *
- * `GET /courses` applies a status filter only when one is passed, so
- * `fetchCourses()` returns drafts and unpublished courses alongside live ones.
- * That went unnoticed while every course in the catalogue happened to be
- * published, but a draft would have rendered at its own URL, appeared in the
- * `/courses` listing and search, and been purchasable through checkout —
- * priced at zero, because an unpriced course maps to 0.
- *
- * Admin, staff and CRM screens keep calling `fetchCourses()` because they need
- * to see drafts. Anything a visitor can reach calls this.
+ * `GET /courses` used to return drafts and unpublished courses to anyone, so a
+ * draft could have rendered at its own URL, appeared in the `/courses` listing
+ * and search, and been purchasable through checkout — priced at zero, because an
+ * unpriced course maps to 0. The backend now returns published courses only to
+ * a caller without an admin token, and this call still asks for `published`
+ * explicitly. It sends no token, so it stays cacheable (ISR).
  */
 export function fetchPublishedCourses(
   params: Omit<db.ListCoursesParams, "status"> = {},
 ): Promise<Result<CourseRow[]>> {
-  return fetchCourses({ ...params, status: "published" });
+  return loadCourses({ ...params, status: "published" }, false);
 }
 
 /** LIVE: single course from GET /courses/:id, mapped to the UI shape. */

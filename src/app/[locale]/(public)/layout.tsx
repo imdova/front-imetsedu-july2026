@@ -54,7 +54,7 @@ export default async function PublicLayout({
   // Mega-menu data, fetched here (server) so the panel is populated on first
   // paint rather than flashing in from a client fetch. Categories are derived
   // from the live catalogue, so the menu can never list an empty category.
-  const megaRes = await dal.courses.fetchCourses();
+  const megaRes = await dal.courses.fetchPublishedCourses();
   const megaAll = (megaRes.ok ? megaRes.data : []).filter((c) => c.status === "published");
   const megaCourses = [...megaAll]
     .sort((a, b) => Number(b.isBestseller) - Number(a.isBestseller) || b.students - a.students)

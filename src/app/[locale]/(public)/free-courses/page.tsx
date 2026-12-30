@@ -50,7 +50,7 @@ export default async function FreeCoursesPage({
   const programs = res.ok ? res.data : [];
 
   // Real platform courses → each opens its own free-lecture landing page.
-  const coursesRes = await dal.courses.fetchCourses();
+  const coursesRes = await dal.courses.fetchPublishedCourses();
   const courses = (coursesRes.ok ? coursesRes.data : []).filter((c) => c.status === "published");
   // Map a course slug to its free-lecture landing page; default to the CPHQ LP.
   const FREE_LECTURE_LP: Record<string, string> = {

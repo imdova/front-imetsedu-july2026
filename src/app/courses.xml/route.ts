@@ -16,7 +16,7 @@ function urlNode(path: string, lastmod?: string): string {
 
 export async function GET() {
   const [coursesRes, catsRes] = await Promise.all([
-    dal.courses.fetchCourses().catch(() => null),
+    dal.courses.fetchPublishedCourses().catch(() => null),
     dal.lookups.fetchCategories().catch(() => null),
   ]);
 

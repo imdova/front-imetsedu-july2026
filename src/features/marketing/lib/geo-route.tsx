@@ -46,7 +46,7 @@ type RouteParams = { params: Promise<{ locale: string; country: string }> };
 
 /** Prices and consented reviews come from the same record the course page uses. */
 async function loadCourse(slug: string) {
-  const res = await dal.courses.fetchCourses();
+  const res = await dal.courses.fetchPublishedCourses();
   return (res.ok ? res.data : []).find((c) => c.slug === slug) ?? null;
 }
 

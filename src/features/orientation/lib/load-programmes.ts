@@ -17,7 +17,7 @@ import {
 export async function loadOrientationProgrammes(
   refs: ProgrammeRef[] = DEFAULT_SALES_ORIENTATION.programmes,
 ): Promise<ProgrammeNumbers[]> {
-  const res = await dal.courses.fetchCourses();
+  const res = await dal.courses.fetchPublishedCourses();
   const courses = res.ok ? res.data : [];
   return refs
     .map((ref) => {

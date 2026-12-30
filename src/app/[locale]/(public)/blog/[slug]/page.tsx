@@ -111,7 +111,7 @@ export default async function ArticleDetailPage({
   // Curated (editor-picked) course links. One list fetch, then filtered — the
   // list call is already public + ISR'd, so this costs no extra round-trip per slug.
   const picked = post.relatedCourseSlugs ?? [];
-  const coursesRes = picked.length ? await dal.courses.fetchCourses({ status: "published" }) : null;
+  const coursesRes = picked.length ? await dal.courses.fetchPublishedCourses() : null;
   const related = picked
     .map((slug) => (coursesRes?.ok ? coursesRes.data.find((c) => c.slug === slug) : undefined))
     .filter((c): c is NonNullable<typeof c> => Boolean(c));
