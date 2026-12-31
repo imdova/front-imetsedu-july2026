@@ -166,9 +166,12 @@ export const fetchQuiz = (
   locale: "en" | "ar" = "en",
 ): Promise<Result<QuizAttemptData>> => fetchStudentQuizForCourse(courseId, quizId, locale);
 
-/** LIVE: open a fresh attempt — POST /quizzes/:id/attempts. Returns the attempt id. */
-export const startQuizAttempt = (quizId: string): Promise<Result<QuizAttemptResult>> =>
-  startAttempt(quizId);
+/**
+ * LIVE: open a fresh attempt — POST /quizzes/:id/attempts. Returns the attempt id.
+ * `study` opens a practice run that costs no attempt and is never graded or recorded.
+ */
+export const startQuizAttempt = (quizId: string, mode: "quiz" | "study" = "quiz"): Promise<Result<QuizAttemptResult>> =>
+  startAttempt(quizId, mode);
 
 /** LIVE: persist selected answers — PATCH /quizzes/:id/attempts/:attemptId/answers. */
 export const saveQuizAnswers = (

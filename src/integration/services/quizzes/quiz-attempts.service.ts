@@ -10,8 +10,9 @@ function unwrapData(raw: unknown): unknown {
   return raw;
 }
 
-export async function startAttempt(quizId: string): Promise<Result<QuizAttemptResult>> {
-  const res = await api.post<unknown>(QUIZZES_API.ATTEMPTS.START(quizId), {});
+/** `study` starts a practice run: it does not use up an attempt and is never graded or recorded. */
+export async function startAttempt(quizId: string, mode: "quiz" | "study" = "quiz"): Promise<Result<QuizAttemptResult>> {
+  const res = await api.post<unknown>(QUIZZES_API.ATTEMPTS.START(quizId), { mode });
   if (!res.ok) return res;
   const raw = unwrapData(res.data) as QuizAttemptResult;
   return ok(raw);

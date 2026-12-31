@@ -52,10 +52,11 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
   const t = useTranslations("Student");
   const passingPct = quiz.passingPct ?? 70;
   const maxAttempts = quiz.numberOfAttempts ?? 2;
-  const attemptsLeft = Math.max(0, maxAttempts - attemptsUsed);
-  // After this attempt completes (used on the result / review screens).
-  const usedNow = Math.min(maxAttempts, attemptsUsed + 1);
-  const remainingAfter = Math.max(0, maxAttempts - usedNow);
+  // Real (quiz-mode) attempts finished on this screen since the page loaded. Study mode is
+  // practice and never counts.
+  const [finishedNow, setFinishedNow] = React.useState(0);
+  const usedBefore = Math.min(maxAttempts, attemptsUsed + finishedNow);
+  const attemptsLeft = Math.max(0, maxAttempts - usedBefore);
 
   const [phase, setPhase] = React.useState<"intro" | "running" | "done" | "review">("intro");
   const [configOpen, setConfigOpen] = React.useState(false);
@@ -116,10 +117,11 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
     const pct = total ? Math.round((correct / total) * 100) : 0;
     const final: QuizResult = { correct, total, pct, passed: pct >= passingPct, review };
     setResult(final);
+    if (!isStudy) setFinishedNow((n) => n + 1);
     setPhase("done");
     setSubmitting(false);
     toast.success(t("quizSubmitted", { score: final.correct, total }));
-  }, [attemptId, answers, session, quiz.quizId, submitting, t, total, passingPct]);
+  }, [attemptId, answers, session, quiz.quizId, submitting, t, total, passingPct, isStudy]);
 
   // Quiz-mode countdown (study mode is untimed). When time runs out the attempt is
   // submitted once; if that fails the student keeps the screen and can press Submit.
@@ -137,8 +139,15 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
   const beginSession = async (opts: QuizStartOptions) => {
     setStarting(true);
     const built = buildSessionQuestions(quiz.questions, opts);
-    const res = await dal.student.startQuizAttempt(quiz.quizId);
-    if (res.ok) setAttemptId(res.data._id);
+    // Study mode is practice: the server opens it without using up an attempt.
+    const res = await dal.student.startQuizAttempt(quiz.quizId, opts.mode === "study" ? "study" : "quiz");
+    if (!res.ok) {
+      // e.g. no attempts left: do not open a session that could never be submitted
+      setStarting(false);
+      toast.error(t("quizStartFailed"));
+      return;
+    }
+    setAttemptId(res.data._id);
     setOptions(opts);
     setSession(built);
     setAnswers({});
@@ -227,7 +236,7 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
               <StatCard icon={<Clock className="size-5 text-primary" />} tone="primary" label={t("quizStatDuration")} value={`${quiz.timeLimitMinutes} ${t("minutesLabel")}`} />
               <StatCard icon={<List className="size-5 text-primary" />} tone="primary" label={t("quizStatQuestions")} value={`${quiz.totalQuestions} ${t("quizItems")}`} />
               <StatCard icon={<FileCheck className="size-5 text-primary" />} tone="primary" label={t("quizStatPassing")} value={`${passingPct}%`} />
-              <StatCard icon={<RefreshCw className="size-5 text-success" />} tone="success" label={t("quizStatAttempts")} value={t("quizAttemptsLeft", { n: attemptsLeft })} subValue={t("quizAttemptsUsed", { used: attemptsUsed, max: maxAttempts })} />
+              <StatCard icon={<RefreshCw className="size-5 text-success" />} tone="success" label={t("quizStatAttempts")} value={t("quizAttemptsLeft", { n: attemptsLeft })} subValue={t("quizAttemptsUsed", { used: usedBefore, max: maxAttempts })} />
             </div>
             {/* Before you begin */}
             <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm">
@@ -242,18 +251,20 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
             </div>
             {/* Start */}
             <div className="pb-4 pt-2 text-center">
-              {attemptsLeft > 0 ? (
-                <Button size="lg" className="gap-2.5 px-10" onClick={() => setConfigOpen(true)} disabled={quiz.questions.length === 0}>
-                  {t("quizStartNow")}<ChevronRight className="size-4 rtl:rotate-180" />
-                </Button>
-              ) : (
-                <div className="inline-flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-5 py-4 text-sm text-destructive" role="alert">{t("quizNoAttempts")}</div>
+              {attemptsLeft === 0 && (
+                <div className="mb-4 inline-flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-5 py-4 text-sm text-destructive" role="alert">{t("quizNoAttempts")}</div>
               )}
+              {/* Study mode is practice and needs no attempt, so it stays available when none are left. */}
+              <div>
+                <Button size="lg" className="gap-2.5 px-10" onClick={() => setConfigOpen(true)} disabled={quiz.questions.length === 0}>
+                  {attemptsLeft > 0 ? t("quizStartNow") : t("quizPracticeOnly")}<ChevronRight className="size-4 rtl:rotate-180" />
+                </Button>
+              </div>
               <p className="mt-4 text-xs text-muted-foreground">{attemptsLeft > 0 ? t("quizStartHint") : t("quizNoAttemptsHint")}</p>
             </div>
           </div>
         </div>
-        <ConfigureModal open={configOpen} onOpenChange={setConfigOpen} quizTitle={quiz.title} totalQuestions={quiz.questions.length} passingPct={passingPct} starting={starting} onStart={beginSession} t={t} />
+        <ConfigureModal open={configOpen} onOpenChange={setConfigOpen} quizTitle={quiz.title} totalQuestions={quiz.questions.length} passingPct={passingPct} starting={starting} onStart={beginSession} quizModeAvailable={attemptsLeft > 0} t={t} />
       </>
     );
   }
@@ -286,7 +297,9 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
               <ResultStat icon={<MinusCircle className="size-5 text-muted-foreground" />} value={unanswered} label={t("quizStatUnanswered")} />
             </div>
 
-            <p className="text-center text-sm text-muted-foreground">{t("quizAttemptsSummary", { used: usedNow, max: maxAttempts, left: remainingAfter })}</p>
+            <p className="text-center text-sm text-muted-foreground">
+              {isStudy ? t("quizPracticeNote") : t("quizAttemptsSummary", { used: usedBefore, max: maxAttempts, left: attemptsLeft })}
+            </p>
 
             {!passed && (
               <div className="rounded-xl bg-muted/40 p-4 text-center text-sm text-muted-foreground">{t("quizEncourage")}</div>
@@ -294,7 +307,7 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
 
             <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
               <Button variant="outline" className="gap-1.5" onClick={() => setPhase("review")}><Eye className="size-4" />{t("quizReviewAnswers")}</Button>
-              {!passed && remainingAfter > 0 && <Button className="gap-1.5" onClick={retake}><RefreshCw className="size-4" />{t("quizRetake")}</Button>}
+              {!passed && (isStudy || attemptsLeft > 0) && <Button className="gap-1.5" onClick={retake}><RefreshCw className="size-4" />{t("quizRetake")}</Button>}
               <Button asChild variant={passed ? "default" : "outline"} className="gap-1.5"><Link href={ROUTES.STUDENT.COURSE_OVERVIEW(quiz.courseId)}><ArrowLeft className="size-4 rtl:rotate-180" />{t("quizBackToCourse")}</Link></Button>
             </div>
           </CardContent>
@@ -354,7 +367,7 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
           );
         })}
         <div className="flex flex-col justify-center gap-2 pt-2 sm:flex-row">
-          {!result.passed && remainingAfter > 0 && <Button className="gap-1.5" onClick={retake}><RefreshCw className="size-4" />{t("quizRetake")}</Button>}
+          {!result.passed && (isStudy || attemptsLeft > 0) && <Button className="gap-1.5" onClick={retake}><RefreshCw className="size-4" />{t("quizRetake")}</Button>}
           <Button asChild variant="outline" className="gap-1.5"><Link href={ROUTES.STUDENT.COURSE_OVERVIEW(quiz.courseId)}><ArrowLeft className="size-4 rtl:rotate-180" />{t("quizBackToCourse")}</Link></Button>
         </div>
       </div>
@@ -518,13 +531,16 @@ type T = ReturnType<typeof useTranslations>;
 
 /* ───────────── Configure modal ───────────── */
 function ConfigureModal({
-  open, onOpenChange, quizTitle, totalQuestions, passingPct, starting, onStart, t,
+  open, onOpenChange, quizTitle, totalQuestions, passingPct, starting, onStart, quizModeAvailable, t,
 }: {
   open: boolean; onOpenChange: (o: boolean) => void; quizTitle: string; totalQuestions: number;
-  passingPct: number; starting: boolean; onStart: (o: QuizStartOptions) => void; t: T;
+  passingPct: number; starting: boolean; onStart: (o: QuizStartOptions) => void;
+  /** Quiz mode needs a free attempt; study mode (practice) never does. */
+  quizModeAvailable: boolean; t: T;
 }) {
   const [order, setOrder] = React.useState<QuestionOrder>("regular");
-  const [mode, setMode] = React.useState<QuizSessionMode>("quiz");
+  const [pickedMode, setMode] = React.useState<QuizSessionMode>("quiz");
+  const mode: QuizSessionMode = quizModeAvailable ? pickedMode : "study";
   const [count, setCount] = React.useState<QuestionCountPreset>("all");
 
   return (
@@ -543,7 +559,7 @@ function ConfigureModal({
             <OptionPill selected={order === "random"} onSelect={() => setOrder("random")} icon={Shuffle} label={t("quizOrderRandom")} desc={t("quizOrderRandomDesc")} />
           </OptionGroup>
           <OptionGroup heading={t("quizSessionModeHeading")}>
-            <OptionPill selected={mode === "quiz"} onSelect={() => setMode("quiz")} icon={ClipboardCheck} label={t("quizModeQuiz")} desc={t("quizModeQuizDesc", { pct: passingPct })} />
+            <OptionPill disabled={!quizModeAvailable} selected={mode === "quiz"} onSelect={() => setMode("quiz")} icon={ClipboardCheck} label={t("quizModeQuiz")} desc={t("quizModeQuizDesc", { pct: passingPct })} />
             <OptionPill selected={mode === "study"} onSelect={() => setMode("study")} icon={BookOpen} label={t("quizModeStudy")} desc={t("quizModeStudyDesc")} />
           </OptionGroup>
           <OptionGroup heading={t("quizQuestionsHeading")}>
@@ -569,10 +585,10 @@ function OptionGroup({ heading, children }: { heading: string; children: React.R
   );
 }
 
-function OptionPill({ selected, onSelect, icon: Icon, label, desc }: { selected: boolean; onSelect: () => void; icon?: React.ElementType; label: string; desc: string }) {
+function OptionPill({ selected, onSelect, icon: Icon, label, desc, disabled = false }: { selected: boolean; onSelect: () => void; icon?: React.ElementType; label: string; desc: string; disabled?: boolean }) {
   return (
-    <button type="button" role="radio" aria-checked={selected} onClick={onSelect}
-      className={cn("flex flex-col items-start gap-1 rounded-xl border-2 p-3 text-start transition-colors", selected ? "border-primary bg-primary/5" : "border-border hover:border-muted-foreground/40 hover:bg-muted/40")}>
+    <button type="button" role="radio" aria-checked={selected} aria-disabled={disabled} disabled={disabled} onClick={onSelect}
+      className={cn("flex flex-col items-start gap-1 rounded-xl border-2 p-3 text-start transition-colors disabled:cursor-not-allowed disabled:opacity-50", selected ? "border-primary bg-primary/5" : "border-border hover:border-muted-foreground/40 hover:bg-muted/40")}>
       <span className="flex items-center gap-2 text-sm font-semibold">{Icon && <Icon className="size-4 shrink-0 text-primary" />}{label}</span>
       <span className="text-xs leading-snug text-muted-foreground">{desc}</span>
     </button>
