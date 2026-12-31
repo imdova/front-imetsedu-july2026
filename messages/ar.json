@@ -1793,6 +1793,8 @@
     "quizStartFailed": "تعذّر بدء الاختبار. تأكد من الاتصال وحاول مرة أخرى.",
     "quizPracticeNote": "جلسة تدريب: لا تُقيَّم ولا تستهلك أيًّا من محاولاتك.",
     "quizPracticeOnly": "تدرّب بوضع المذاكرة",
+    "quizPracticeTitle": "انتهى التدريب",
+    "quizPracticeDone": "انتهى التدريب — {score}/{total} إجابة صحيحة",
     "yourScore": "نتيجتك",
     "submitAssignment": "إرسال الواجب",
     "assignmentSubmitted": "تم إرسال الواجب",

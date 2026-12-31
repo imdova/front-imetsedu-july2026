@@ -120,7 +120,7 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
     if (!isStudy) setFinishedNow((n) => n + 1);
     setPhase("done");
     setSubmitting(false);
-    toast.success(t("quizSubmitted", { score: final.correct, total }));
+    toast.success(isStudy ? t("quizPracticeDone", { score: final.correct, total }) : t("quizSubmitted", { score: final.correct, total }));
   }, [attemptId, answers, session, quiz.quizId, submitting, t, total, passingPct, isStudy]);
 
   // Quiz-mode countdown (study mode is untimed). When time runs out the attempt is
@@ -281,14 +281,15 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
         <Card>
           <CardContent className="space-y-6 py-8">
             <div className="text-center">
-              <span className={cn("mx-auto grid size-16 place-items-center rounded-2xl", passed ? "bg-success/12 text-success" : "bg-amber-500/12 text-amber-600")}>
-                {passed ? <Trophy className="size-8" /> : <Target className="size-8" />}
+              {/* A study session is practice: it is not graded, so it never says "passed" or "not passed". */}
+              <span className={cn("mx-auto grid size-16 place-items-center rounded-2xl", isStudy ? "bg-primary/10 text-primary" : passed ? "bg-success/12 text-success" : "bg-amber-500/12 text-amber-600")}>
+                {isStudy ? <BookOpen className="size-8" /> : passed ? <Trophy className="size-8" /> : <Target className="size-8" />}
               </span>
-              <p className="mt-4 font-heading text-2xl font-bold">{passed ? `🎉 ${t("quizPassedTitle")}` : t("quizNotPassedTitle")}</p>
+              <p className="mt-4 font-heading text-2xl font-bold">{isStudy ? t("quizPracticeTitle") : passed ? `🎉 ${t("quizPassedTitle")}` : t("quizNotPassedTitle")}</p>
               <p className="mt-0.5 text-sm text-muted-foreground">{quiz.orientationTitle ?? quiz.title}</p>
-              <p className={cn("mt-4 font-heading text-5xl font-bold tabular-nums", passed ? "text-success" : "text-amber-600")}>{result.pct}%</p>
-              <p className="mt-1 text-sm font-semibold">{correct}/{total} · {passed ? t("quizPassed") : t("quizNotPassed")}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{t("quizPassMark", { pct: passingPct })}</p>
+              <p className={cn("mt-4 font-heading text-5xl font-bold tabular-nums", isStudy ? "text-primary" : passed ? "text-success" : "text-amber-600")}>{result.pct}%</p>
+              <p className="mt-1 text-sm font-semibold">{correct}/{total}{isStudy ? "" : ` · ${passed ? t("quizPassed") : t("quizNotPassed")}`}</p>
+              {!isStudy && <p className="mt-1 text-xs text-muted-foreground">{t("quizPassMark", { pct: passingPct })}</p>}
             </div>
 
             <div className="grid grid-cols-3 gap-2 border-y border-border/60 py-4">
@@ -301,13 +302,13 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
               {isStudy ? t("quizPracticeNote") : t("quizAttemptsSummary", { used: usedBefore, max: maxAttempts, left: attemptsLeft })}
             </p>
 
-            {!passed && (
+            {!isStudy && !passed && (
               <div className="rounded-xl bg-muted/40 p-4 text-center text-sm text-muted-foreground">{t("quizEncourage")}</div>
             )}
 
             <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
               <Button variant="outline" className="gap-1.5" onClick={() => setPhase("review")}><Eye className="size-4" />{t("quizReviewAnswers")}</Button>
-              {!passed && (isStudy || attemptsLeft > 0) && <Button className="gap-1.5" onClick={retake}><RefreshCw className="size-4" />{t("quizRetake")}</Button>}
+              {(isStudy || (!passed && attemptsLeft > 0)) && <Button className="gap-1.5" onClick={retake}><RefreshCw className="size-4" />{t("quizRetake")}</Button>}
               <Button asChild variant={passed ? "default" : "outline"} className="gap-1.5"><Link href={ROUTES.STUDENT.COURSE_OVERVIEW(quiz.courseId)}><ArrowLeft className="size-4 rtl:rotate-180" />{t("quizBackToCourse")}</Link></Button>
             </div>
           </CardContent>
@@ -367,7 +368,7 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
           );
         })}
         <div className="flex flex-col justify-center gap-2 pt-2 sm:flex-row">
-          {!result.passed && (isStudy || attemptsLeft > 0) && <Button className="gap-1.5" onClick={retake}><RefreshCw className="size-4" />{t("quizRetake")}</Button>}
+          {(isStudy || (!result.passed && attemptsLeft > 0)) && <Button className="gap-1.5" onClick={retake}><RefreshCw className="size-4" />{t("quizRetake")}</Button>}
           <Button asChild variant="outline" className="gap-1.5"><Link href={ROUTES.STUDENT.COURSE_OVERVIEW(quiz.courseId)}><ArrowLeft className="size-4 rtl:rotate-180" />{t("quizBackToCourse")}</Link></Button>
         </div>
       </div>
@@ -405,7 +406,7 @@ export function QuizRunner({ quiz, attemptsUsed = 0 }: { quiz: QuizAttemptData; 
             )}
             <Button variant="outline" size="icon-sm" onClick={() => setConfigOpen(true)} aria-label={t("quizSettings")}><Settings className="size-4" /></Button>
             <Button variant="outline" size="icon-sm" onClick={toggleFullscreen} aria-label={t("quizFullscreen")}><Maximize2 className="size-4" /></Button>
-            <Button onClick={handleFinishClick} disabled={submitting}>{t("quizFinishAttempt")}</Button>
+            <Button onClick={handleFinishClick} disabled={submitting}>{isStudy ? t("quizFinishSession") : t("quizFinishAttempt")}</Button>
           </div>
         </div>
 
